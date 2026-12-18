@@ -15,7 +15,7 @@ static double measure (Engine& e, double sr, double f, float amp = 0.5f)
 {
     e.reset();
     const int n = (int) sr; std::vector<float> L (n), R (n);
-    for (int i = 0; i < n; ++i) L[i] = R[i] = (float) std::sin (2 * M_PI * f * i / sr) * amp;
+    for (int i = 0; i < n; ++i) L[i] = R[i] = (float) std::sin (2 * kPi * f * i / sr) * amp;
     float* ch[2] = { L.data(), R.data() };
     for (int s = 0; s < n; s += 512) { float* p[2] = { ch[0] + s, ch[1] + s }; e.process (p, 2, std::min (512, n - s)); }
     double acc = 0; int cnt = 0;

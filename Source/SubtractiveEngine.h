@@ -17,6 +17,7 @@
 
 namespace subtractive
 {
+static constexpr double kPi = 3.14159265358979323846; // portable (MSVC has no M_PI)
 static constexpr int kNumBands   = 6;
 static constexpr int kMaxChannels = 2;
 static constexpr float kMaxCutDb = -24.0f;
@@ -46,7 +47,7 @@ struct Coeffs { double b0 = 1, b1 = 0, b2 = 0, a1 = 0, a2 = 0; };
 inline Coeffs makePeak (double sr, double f, double q, double gainDb)
 {
     const double A = std::pow (10.0, gainDb / 40.0);
-    const double w = 2.0 * M_PI * std::clamp (f, 10.0, sr * 0.49) / sr;
+    const double w = 2.0 * kPi * std::clamp (f, 10.0, sr * 0.49) / sr;
     const double alpha = std::sin (w) / (2.0 * q);
     const double c = std::cos (w);
     const double a0 = 1.0 + alpha / A;
@@ -56,7 +57,7 @@ inline Coeffs makePeak (double sr, double f, double q, double gainDb)
 // Constant 0 dB peak band-pass (detector + LISTEN isolator)
 inline Coeffs makeBand (double sr, double f, double q)
 {
-    const double w = 2.0 * M_PI * std::clamp (f, 10.0, sr * 0.49) / sr;
+    const double w = 2.0 * kPi * std::clamp (f, 10.0, sr * 0.49) / sr;
     const double alpha = std::sin (w) / (2.0 * q);
     const double c = std::cos (w);
     const double a0 = 1.0 + alpha;
@@ -65,7 +66,7 @@ inline Coeffs makeBand (double sr, double f, double q)
 
 inline Coeffs makePass (double sr, double f, double q, bool high)
 {
-    const double w = 2.0 * M_PI * std::clamp (f, 10.0, sr * 0.49) / sr;
+    const double w = 2.0 * kPi * std::clamp (f, 10.0, sr * 0.49) / sr;
     const double alpha = std::sin (w) / (2.0 * q);
     const double c = std::cos (w);
     const double a0 = 1.0 + alpha;
@@ -76,7 +77,7 @@ inline Coeffs makePass (double sr, double f, double q, bool high)
 // Magnitude (dB) of a biquad at frequency f
 inline double magDb (const Coeffs& k, double sr, double f)
 {
-    const double w = 2.0 * M_PI * f / sr;
+    const double w = 2.0 * kPi * f / sr;
     const double c1 = std::cos (w), s1 = std::sin (w), c2 = std::cos (2 * w), s2 = std::sin (2 * w);
     const double nr = k.b0 + k.b1 * c1 + k.b2 * c2, ni = -(k.b1 * s1 + k.b2 * s2);
     const double dr = 1.0 + k.a1 * c1 + k.a2 * c2,  di = -(k.a1 * s1 + k.a2 * s2);
@@ -89,7 +90,7 @@ inline int butterSections (int slope) { return slope == 0 ? 1 : (slope == 1 ? 2 
 inline double butterQ (int sections, int i)
 {
     const int n = sections * 2;
-    return 1.0 / (2.0 * std::cos (M_PI * (2.0 * i + 1.0) / (2.0 * n)));
+    return 1.0 / (2.0 * std::cos (kPi * (2.0 * i + 1.0) / (2.0 * n)));
 }
 
 struct Biquad
