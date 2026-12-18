@@ -44,10 +44,12 @@ public:
     juce::AudioProcessorValueTreeState apvts;
 
     static juce::String bandId (int b, const char* what) { return "b" + juce::String (b + 1) + what; }
+    void liveCuts (float* out) const { for (int b = 0; b < subtractive::kNumBands; ++b) out[b] = engine.liveCutDb[b].load (std::memory_order_relaxed); }
 
 private:
     subtractive::Engine engine;
-    struct BandPtrs { std::atomic<float>* on; std::atomic<float>* freq; std::atomic<float>* cut; std::atomic<float>* q; } bp[subtractive::kNumBands];
+    struct BandPtrs { std::atomic<float>* on; std::atomic<float>* freq; std::atomic<float>* cut; std::atomic<float>* q; std::atomic<float>* dyn; std::atomic<float>* thr; } bp[subtractive::kNumBands];
+    std::atomic<float>* listen;
     std::atomic<float>* lcOn; std::atomic<float>* lcHz; std::atomic<float>* lcSlope;
     std::atomic<float>* hcOn; std::atomic<float>* hcHz; std::atomic<float>* hcSlope;
     std::atomic<float>* outDb;

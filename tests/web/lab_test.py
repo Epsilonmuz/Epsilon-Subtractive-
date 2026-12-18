@@ -17,9 +17,24 @@ async def main():
             await pg.click("#play"); await pg.wait_for_timeout(3500)
             await pg.click("#find"); await pg.wait_for_timeout(800)
             bands = await pg.evaluate("P.bands.map(b=>({f:b.freq,c:b.cut}))")
+            # DYNAMIC on the HARSH band: it should ride the cut live
+            dyn = await pg.evaluate("""(async()=>{const i=P.bands.findIndex(b=>Math.abs(b.freq-3150)<350);if(i<0)return 0;
+               P.bands[i].dyn=true;P.bands[i].thr=-50;changed();await new Promise(r=>setTimeout(r,1200));return live[i]})()""")
+            # LISTEN on band 3 + help panel
+            await pg.evaluate("P.listen=2;changed()"); await pg.wait_for_timeout(700)
+            if OUT: await pg.screenshot(path=os.path.join(OUT, f"lab_{name}_listen.png"), full_page=not mob)
+            listen_ok = await pg.evaluate("listenGain.gain.value>0.9 && wetGain.gain.value<0.1")
+            await pg.evaluate("P.listen=-1;changed()"); await pg.wait_for_timeout(300)
+            await pg.click("#helpBtn"); await pg.wait_for_timeout(300)
+            rows = await pg.evaluate("document.querySelectorAll('#hzList .hz').length")
+            inst = await pg.evaluate("document.querySelector('#hzList').textContent.includes('808')")
+            if OUT: await pg.screenshot(path=os.path.join(OUT, f"lab_{name}_help.png"))
+            await pg.click("#closeHelp")
             boxy = any(abs(x["f"] - 480) < 80 and x["c"] < -1 for x in bands)
             harsh = any(abs(x["f"] - 3150) < 350 and x["c"] < -1 for x in bands)
-            for ok, what in [(boxy, "BOXY cut"), (harsh, "HARSH cut"), (not errs, "no JS errors " + "; ".join(errs))]:
+            for ok, what in [(boxy, "BOXY cut"), (harsh, "HARSH cut"), (dyn < -0.5, f"DYNAMIC rides the cut ({dyn:.1f} dB)"),
+                             (listen_ok, "LISTEN isolates the band"), (rows == 10 and inst, "HELP lists 10 sound properties with instruments"),
+                             (not errs, "no JS errors " + "; ".join(errs))]:
                 print(("ok:   " if ok else "FAIL: ") + name + " " + what); fails += 0 if ok else 1
             if OUT: await pg.screenshot(path=os.path.join(OUT, f"lab_{name}.png"), full_page=True)
         await b.close()

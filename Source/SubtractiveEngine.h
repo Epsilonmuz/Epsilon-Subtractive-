@@ -4,12 +4,16 @@
 //  * 6 cut-only bell bands (0 .. -24 dB), each with its own Q
 //  * Low Cut  (high-pass)  12 / 24 / 48 dB/oct Butterworth
 //  * High Cut (low-pass)   12 / 24 / 48 dB/oct Butterworth
+//  * DYNAMIC mode per band: the cut only happens when that band gets louder than THRESHOLD
+//  * LISTEN (band isolator): solo the slice of sound a band is working on
 //  * Output trim
 // Parameters glide (log-frequency + linear dB smoothing) so moves never click.
 
 #include <algorithm>
+#include <atomic>
 #include <cmath>
 #include <vector>
+#include "SubtractiveZones.h"
 
 namespace subtractive
 {
@@ -17,7 +21,12 @@ static constexpr int kNumBands   = 6;
 static constexpr int kMaxChannels = 2;
 static constexpr float kMaxCutDb = -24.0f;
 
-struct BandParams { bool on = true; float freq = 1000.0f; float cutDb = 0.0f; float q = 2.0f; };
+struct BandParams
+{
+    bool on = true; float freq = 1000.0f; float cutDb = 0.0f; float q = 2.0f;
+    bool dyn = false; float threshDb = -30.0f;   // dynamic EQ: full cut is reached 6 dB above threshold
+};
+static constexpr float kDynKneeDb = 6.0f;
 
 struct Params
 {
@@ -25,6 +34,7 @@ struct Params
     bool  lowCutOn   = false; float lowCutHz  = 30.0f;    int lowCutSlope  = 1; // 0=12 1=24 2=48
     bool  highCutOn  = false; float highCutHz = 18000.0f; int highCutSlope = 1;
     float outputDb   = 0.0f;
+    int   listenBand = -1;   // -1 = normal, 0..5 = isolate that band's slice
 };
 
 // Default band frequencies sit in the classic trouble spots
@@ -41,6 +51,16 @@ inline Coeffs makePeak (double sr, double f, double q, double gainDb)
     const double c = std::cos (w);
     const double a0 = 1.0 + alpha / A;
     return { (1.0 + alpha * A) / a0, (-2.0 * c) / a0, (1.0 - alpha * A) / a0, (-2.0 * c) / a0, (1.0 - alpha / A) / a0 };
+}
+
+// Constant 0 dB peak band-pass (detector + LISTEN isolator)
+inline Coeffs makeBand (double sr, double f, double q)
+{
+    const double w = 2.0 * M_PI * std::clamp (f, 10.0, sr * 0.49) / sr;
+    const double alpha = std::sin (w) / (2.0 * q);
+    const double c = std::cos (w);
+    const double a0 = 1.0 + alpha;
+    return { alpha / a0, 0.0, -alpha / a0, (-2.0 * c) / a0, (1.0 - alpha) / a0 };
 }
 
 inline Coeffs makePass (double sr, double f, double q, bool high)
@@ -94,6 +114,9 @@ public:
         sr = sampleRate;
         cur = target;
         smoothing = std::exp (-1.0 / (0.025 * sr / kSub)); // ~25 ms glide, updated every kSub samples
+        atk = 1.0 - std::exp (-1.0 / (0.004 * sr));          // detector: 4 ms attack
+        rel = 1.0 - std::exp (-1.0 / (0.090 * sr));          //           90 ms release
+        for (int b = 0; b < kNumBands; ++b) { curEff[b] = cur.band[b].dyn ? 0.0f : (cur.band[b].on ? cur.band[b].cutDb : 0.0f); detBp[b].k = makeBand (sr, cur.band[b].freq, std::max (0.7f, cur.band[b].q)); }
         recompute (true);
         reset();
     }
@@ -101,6 +124,9 @@ public:
     void reset()
     {
         for (auto& b : bands) b.reset();
+        for (auto& b : detBp) b.reset();
+        listenBp.reset();
+        std::fill (env, env + kNumBands, 0.0);
         for (auto& b : lowCut)  b.reset();
         for (auto& b : highCut) b.reset();
     }
@@ -113,23 +139,38 @@ public:
         for (int start = 0; start < n; start += kSub)
         {
             const int len = std::min (kSub, n - start);
+            detect (ch, numCh, start, len);  // dynamic bands listen to the incoming sound
             glide();
             const float gain = (float) std::pow (10.0, curOut / 20.0);
+            const float m0 = listenMix;
+            const float m1 = listenMix = (target.listenBand >= 0) ? std::min (1.0f, listenMix + len / (0.02f * (float) sr))
+                                                                  : std::max (0.0f, listenMix - len / (0.02f * (float) sr));
             for (int c = 0; c < numCh; ++c)
             {
                 float* x = ch[c] + start;
                 for (int i = 0; i < len; ++i)
                 {
-                    float s = x[i];
+                    const float in = x[i];
+                    float s = in;
                     if (lowOn)  for (int k = 0; k < lowSections;  ++k) s = lowCut[k].tick  (c, s);
                     for (int b = 0; b < kNumBands; ++b)
                         if (bandActive[b]) s = bands[b].tick (c, s);
                     if (highOn) for (int k = 0; k < highSections; ++k) s = highCut[k].tick (c, s);
+                    if (m0 > 0.0f || m1 > 0.0f)
+                    {
+                        const float m = m0 + (m1 - m0) * (float) i / (float) len;
+                        const float iso = listenBp.tick (c, in);  // the raw slice, before any cutting
+                        s = s * (1.0f - m) + iso * m;
+                    }
                     x[i] = s * gain;
                 }
             }
         }
+        for (int b = 0; b < kNumBands; ++b) liveCutDb[b].store (cur.band[b].on ? curEff[b] : 0.0f, std::memory_order_relaxed);
     }
+
+    // What each band is cutting right now (dynamic bands move), for the display
+    std::atomic<float> liveCutDb[kNumBands] {};
 
     // Total response for the display, using the *target* params (instant visual feedback)
     static double responseDb (const Params& p, double sampleRate, double f)
@@ -149,6 +190,14 @@ public:
             for (int i = 0; i < s; ++i) db += magDb (makePass (sampleRate, p.highCutHz, butterQ (s, i), false), sampleRate, f);
         }
         return db + p.outputDb;
+    }
+
+    // Same as responseDb but with each band's live (dynamic) cut
+    static double responseDbLive (const Params& p, const float* liveCut, double sampleRate, double f)
+    {
+        Params q = p;
+        for (int b = 0; b < kNumBands; ++b) q.band[b].cutDb = q.band[b].on ? liveCut[b] : 0.0f;
+        return responseDb (q, sampleRate, f);
     }
 
     static double bandResponseDb (const BandParams& b, double sampleRate, double f)
@@ -178,8 +227,13 @@ private:
             towardsLog (c.freq, t.freq);
             towardsLog (c.q, t.q);
             towardsLin (c.cutDb, tCut, 0.005f);
-            c.on = t.on;
+            c.on = t.on; c.dyn = t.dyn; c.threshDb = t.threshDb;
+            // dynamic: depth 0..1 from the detector; static: always full
+            const float want = c.dyn ? c.cutDb * dynDepth[b] : c.cutDb;
+            if (std::abs (curEff[b] - want) > 0.005f) { curEff[b] = want; changed = true; }
         }
+        const int lb = target.listenBand;
+        if (lb >= 0 && lb < kNumBands) { listenBp.k = makeBand (sr, cur.band[lb].freq, std::max (0.5f, cur.band[lb].q)); }
         towardsLog (cur.lowCutHz, target.lowCutHz);
         towardsLog (cur.highCutHz, target.highCutHz);
         if (cur.lowCutOn != target.lowCutOn || cur.lowCutSlope != target.lowCutSlope
@@ -199,8 +253,9 @@ private:
         for (int b = 0; b < kNumBands; ++b)
         {
             const auto& p = cur.band[b];
-            const bool active = p.cutDb < -0.005f;
-            if (active || force) bands[b].k = makePeak (sr, p.freq, p.q, p.cutDb);
+            const bool active = curEff[b] < -0.005f;
+            if (active || force) bands[b].k = makePeak (sr, p.freq, p.q, curEff[b]);
+            if (p.dyn) detBp[b].k = makeBand (sr, p.freq, std::max (0.7f, p.q));
             if (! active && bandActive[b]) bands[b].reset();
             bandActive[b] = active;
         }
@@ -214,7 +269,35 @@ private:
         for (int i = 0; i < hs; ++i) highCut[i].k = makePass (sr, cur.highCutHz, butterQ (hs, i), false);
     }
 
-    double sr = 48000.0, smoothing = 0.9;
+    // Dynamic-EQ detector: band-passed input level per band (pre-EQ, so the cut never chases itself)
+    void detect (float* const* ch, int numCh, int start, int len) noexcept
+    {
+        for (int b = 0; b < kNumBands; ++b)
+        {
+            const auto& t = target.band[b];
+            if (! t.dyn || ! t.on) { dynDepth[b] = 1.0f; env[b] = 0.0; continue; }
+            double e = env[b];
+            for (int i = 0; i < len; ++i)
+            {
+                float s = 0.0f;
+                for (int c = 0; c < numCh; ++c) s += ch[c][start + i];
+                const double v = detBp[b].tick (0, s / (float) numCh);
+                const double p = v * v;
+                e += (p > e ? atk : rel) * (p - e);
+            }
+            env[b] = e;
+            const float levelDb = (float) (10.0 * std::log10 (std::max (1e-12, 2.0 * e)));  // sine-calibrated RMS
+            const float over = levelDb - t.threshDb;
+            const float d = std::clamp (over / kDynKneeDb, 0.0f, 1.0f);
+            dynDepth[b] = d;
+        }
+    }
+
+    double sr = 48000.0, smoothing = 0.9, atk = 0.01, rel = 0.001;
+    float curEff[kNumBands] {}, dynDepth[kNumBands] { 1, 1, 1, 1, 1, 1 };
+    double env[kNumBands] {};
+    Biquad detBp[kNumBands], listenBp;
+    float listenMix = 0.0f;
     Params target, cur;
     float curOut = 0.0f;
     Biquad bands[kNumBands], lowCut[4], highCut[4];
@@ -236,6 +319,20 @@ struct HeatAnalyzer
     HeatAnalyzer() { std::fill (levelDb, levelDb + kCols, -100.0f); }
 
     static float colHz (int c) { return 20.0f * std::pow (1000.0f, (c + 0.5f) / kCols); }
+
+    // Smooth ear-weight curve through the centre of each zone (log-frequency interpolation)
+    static float earWeight (float hz)
+    {
+        float px = 0, pw = kZones[0].earWeight;
+        for (int z = 0; z < kNumZones; ++z)
+        {
+            const float x = std::log (std::sqrt (kZones[z].lo * std::min (kZones[z].hi, 20000.0f)));
+            const float lx = std::log (hz);
+            if (lx <= x) return z == 0 ? kZones[0].earWeight : pw + (kZones[z].earWeight - pw) * (lx - px) / (x - px);
+            px = x; pw = kZones[z].earWeight;
+        }
+        return pw;
+    }
 
     // mags: magnitude in dB for bins 0..numBins-1 (bin k = k*sr/fftSize)
     void update (const float* magsDb, int numBins, double sr, int fftSize)
@@ -267,7 +364,8 @@ struct HeatAnalyzer
             const float ex = levelDb[c] - avg;
             excessDb[c] = ex;
             const float audible = std::clamp ((levelDb[c] + 72.0f) / 24.0f, 0.0f, 1.0f);
-            const float h = std::clamp ((ex - 1.5f) / 9.0f, 0.0f, 1.0f) * audible;
+            // ear weighting: the same bump glows brighter where the ear finds it harsher (2.5-9 kHz)
+            const float h = std::clamp ((ex - 1.5f) / 9.0f * earWeight (colHz (c)), 0.0f, 1.0f) * audible;
             heat[c] += (h > heat[c] ? 0.35f : 0.06f) * (h - heat[c]);
         }
     }

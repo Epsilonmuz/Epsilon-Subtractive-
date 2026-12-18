@@ -38,82 +38,111 @@ hr{border:none;border-top:1px solid var(--hair);margin:30px 0}
 <li>🏷️ <strong>Sound-property names</strong> — every band is named by what too much of that region sounds like: <strong>RUMBLE, BOOM, MUD, BOXY, HONK, NASAL, HARSH, SIBILANCE, FIZZ, HISS.</strong> Drag a band and its name and colour change with it.</li>
 <li>✂️ <strong>Cut-only by design</strong> — it can never boost. Six bell cuts (0 to −24 dB) plus a Low Cut and a High Cut. You can only make things cleaner.</li>
 <li>🎯 <strong>Find Hot Spots</strong> — one click listens to the heat map and places up to three gentle, surgical cuts on the worst offenders.</li>
+<li>🎧 <strong>LISTEN (frequency isolator)</strong> — solo just the slice of sound any band is working on, so you hear exactly what you are about to remove.</li>
+<li>🌊 <strong>DYNAMIC (dynamic EQ)</strong> — any band can cut only when that frequency gets too loud, with its own THRESHOLD. A de-esser for every zone.</li>
+<li>❓ <strong>Built-in HELP</strong> — press <strong>?</strong> for every sound property: what it sounds like, what causes it, which instruments and synths live there, and how to fix it.</li>
 </ul>
 <hr />
 <h2>The sound-property map</h2>
 <p><img src="img/zone_map.png" alt="Sound-property map" width="100%"></p>
+<p><strong>The brighter the colour, the harsher the problem.</strong> Heat measures how far a frequency rings out above its neighbours, then weights it by how sensitive your ear is there. So the same bump glows brightest in <strong>HARSH (×1.45)</strong>, <strong>SIBILANCE (×1.3)</strong> and <strong>NASAL (×1.2)</strong>, and calmer in <strong>MUD (×0.8)</strong> or <strong>RUMBLE (×0.55)</strong>, where the ear forgives more.</p>
+<h3>Help: every sound property</h3>
+<p>The same guide is inside the plugin (press <strong>?</strong>) and in the Web Lab.</p>
 <table>
 <thead>
 <tr>
-<th>Zone</th>
+<th>Property</th>
 <th>Range</th>
-<th>Too much sounds…</th>
-<th>Typical culprits</th>
+<th>Sounds like · usually caused by</th>
+<th>Instruments &amp; synths that live here</th>
+<th>How to fix it</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td>🟣 <strong>RUMBLE</strong></td>
-<td>20–60 Hz</td>
-<td>felt more than heard, eats headroom</td>
-<td>mic stand thumps, AC, handling noise, sub-heavy reverbs</td>
+<td>20 Hz – 60 Hz</td>
+<td><strong>Sub-sonic rumble, mic stand thumps, HVAC.</strong> Mic stands, footsteps, air conditioning, handling noise, wind, sub-heavy reverb tails.</td>
+<td>808 sub tail, sub bass, kick sub-thump, synth sub oscillators, pipe organ pedals, low drones and risers.</td>
+<td>Turn on LOW CUT at 30-80 Hz (24 dB/oct) on everything that is not kick, bass or 808.</td>
 </tr>
 <tr>
 <td>🔵 <strong>BOOM</strong></td>
-<td>60–150 Hz</td>
-<td>boomy, fights the kick &amp; 808</td>
-<td>proximity effect on vocals, acoustic guitar body, room modes</td>
+<td>60 Hz – 150 Hz</td>
+<td><strong>Boomy low end that swamps the kick and 808.</strong> Proximity effect (singing close to the mic), acoustic guitar bodies, room modes, two low-end sounds stacked.</td>
+<td>Kick body, 808 and bass fundamentals, bass guitar, low toms, cello and piano low notes, analog bass synths (Moog, TB-style).</td>
+<td>Cut 2-4 dB with WIDTH 1.5-3 on the sound that does not own the low end. Try DYNAMIC so it only ducks on the boomy notes.</td>
 </tr>
 <tr>
 <td>🔷 <strong>MUD</strong></td>
-<td>150–350 Hz</td>
-<td>cloudy, blankets the whole mix</td>
-<td>piano, guitars, pads and vocals all stacking up here</td>
+<td>150 Hz – 350 Hz</td>
+<td><strong>Muddy, cloudy, blankets the mix.</strong> Pianos, guitars, pads and vocals all piling up around 200-300 Hz; untreated rooms.</td>
+<td>Snare body, toms, piano left hand, acoustic and electric guitar body, male vocal chest, warm pads, Rhodes, strings.</td>
+<td>Cut 2-4 dB on the supporting parts (pads, guitars, backing vocals), WIDTH 1-2. Keep it on the lead.</td>
 </tr>
 <tr>
 <td>🟢 <strong>BOXY</strong></td>
-<td>350–700 Hz</td>
-<td>cardboard, small-room</td>
-<td>close-miked toms, cheap rooms, snare shells</td>
+<td>350 Hz – 700 Hz</td>
+<td><strong>Boxy, cardboard, small-room sound.</strong> Small rooms, close-miked drums, cheap mics, snare and tom shells.</td>
+<td>Snare and tom shells, kick beater 'cardboard', acoustic guitar, vocals (room tone), trombone, saw-wave leads.</td>
+<td>Narrow cut (WIDTH 3-5) of 2-5 dB on the hottest point. Sweep with LISTEN to find it.</td>
 </tr>
 <tr>
 <td>🟩 <strong>HONK</strong></td>
-<td>700 Hz–1.5 kHz</td>
-<td>telephone, horn-like</td>
-<td>vocals through cheap mics, saturated guitars</td>
+<td>700 Hz – 1.5 kHz</td>
+<td><strong>Honky, nasal-horn, telephone mid.</strong> Vocals through budget mics, distorted guitars, horns, over-compressed mids.</td>
+<td>Vocal fundamentals and nasal tone, electric guitar mids, horns and brass, piano mids, square/saw synth leads, vocal chops.</td>
+<td>Cut 2-4 dB, WIDTH 2-3. The track will sound more expensive, not quieter.</td>
 </tr>
 <tr>
 <td>🟡 <strong>NASAL</strong></td>
-<td>1.5–2.5 kHz</td>
-<td>pinched, congested</td>
-<td>some voices, violins, crunchy synths</td>
+<td>1.5 kHz – 2.5 kHz</td>
+<td><strong>Nasal, pinched, congested.</strong> Some voices, violins, crunchy synths, phone-like recordings.</td>
+<td>Vocal clarity and nasal edge, violin, trumpet, guitar pick attack, kick click, plucks and bell synths, accordion.</td>
+<td>Narrow cut (WIDTH 4-6) of 2-4 dB. DYNAMIC works well on voices that only get nasal on some words.</td>
 </tr>
 <tr>
 <td>🟠 <strong>HARSH</strong></td>
-<td>2.5–5 kHz</td>
-<td>piercing, ear-fatigue</td>
-<td>bright vocals, distorted guitars, snare crack, hi-hats</td>
+<td>2.5 kHz – 5 kHz</td>
+<td><strong>Harsh, piercing, ear-fatigue.</strong> Bright vocals, distorted guitars, snare crack, hi-hats, cheap reverbs. The ear is most sensitive here.</td>
+<td>Vocal presence, snare crack, distorted guitars, hi-hats, brass bite, supersaw leads, FM and bell synths, piano hammer.</td>
+<td>Find the single ringing note with LISTEN, then cut 3-6 dB at WIDTH 5-10. Use DYNAMIC if it only hurts when loud.</td>
 </tr>
 <tr>
 <td>🔶 <strong>SIBILANCE</strong></td>
-<td>5–9 kHz</td>
-<td>sharp S / T / SH</td>
-<td>vocals (especially compressed), cymbals</td>
+<td>5 kHz – 9 kHz</td>
+<td><strong>Sibilance — sharp S, T and SH sounds.</strong> Vocals (especially after compression), cymbals, bright mics.</td>
+<td>Vocal S/T/SH, hi-hats, shakers, cymbals, tambourine, acoustic guitar strings, bright plucks and arps.</td>
+<td>DYNAMIC band at the hottest S frequency, WIDTH 4-6, CUT -6 to -9 dB, THRESHOLD so it only moves on the S sounds: a de-esser.</td>
 </tr>
 <tr>
 <td>🔴 <strong>FIZZ</strong></td>
-<td>9–14 kHz</td>
-<td>brittle, grainy, digital</td>
-<td>cheap converters, over-saturated synths, cymbals</td>
+<td>9 kHz – 14 kHz</td>
+<td><strong>Fizz, brittle cymbals, digital grit.</strong> Cheap converters, over-saturated synths, MP3-like artefacts, cymbals.</td>
+<td>Cymbals and ride, hi-hat sizzle, string bow noise, distorted synth harmonics, vinyl crackle, bitcrushed sounds.</td>
+<td>Gentle cut 2-3 dB at WIDTH 1-2, or HIGH CUT at 12-14 kHz (12 dB/oct) on background parts.</td>
 </tr>
 <tr>
 <td>💜 <strong>HISS</strong></td>
-<td>14–20 kHz</td>
-<td>noisy, airless</td>
-<td>tape, preamps, noisy samples</td>
+<td>14 kHz – 20 kHz</td>
+<td><strong>Hiss and noise above the air band.</strong> Tape, noisy preamps, old samples, amp noise.</td>
+<td>Vocal air and breath, cymbal shimmer, reverb tails, tape and preamp noise, noise-layer synths, risers' top end.</td>
+<td>HIGH CUT at 14-16 kHz (12 or 24 dB/oct). On a lead vocal, leave the air and cut only the hiss.</td>
 </tr>
 </tbody>
 </table>
+<p><img src="img/plugin_help.png" alt="Help panel inside the plugin" width="100%"></p>
+<p>---|---|---|
+| 🟣 <strong>RUMBLE</strong> | 20–60 Hz | felt more than heard, eats headroom | mic stand thumps, AC, handling noise, sub-heavy reverbs |
+| 🔵 <strong>BOOM</strong> | 60–150 Hz | boomy, fights the kick &amp; 808 | proximity effect on vocals, acoustic guitar body, room modes |
+| 🔷 <strong>MUD</strong> | 150–350 Hz | cloudy, blankets the whole mix | piano, guitars, pads and vocals all stacking up here |
+| 🟢 <strong>BOXY</strong> | 350–700 Hz | cardboard, small-room | close-miked toms, cheap rooms, snare shells |
+| 🟩 <strong>HONK</strong> | 700 Hz–1.5 kHz | telephone, horn-like | vocals through cheap mics, saturated guitars |
+| 🟡 <strong>NASAL</strong> | 1.5–2.5 kHz | pinched, congested | some voices, violins, crunchy synths |
+| 🟠 <strong>HARSH</strong> | 2.5–5 kHz | piercing, ear-fatigue | bright vocals, distorted guitars, snare crack, hi-hats |
+| 🔶 <strong>SIBILANCE</strong> | 5–9 kHz | sharp S / T / SH | vocals (especially compressed), cymbals |
+| 🔴 <strong>FIZZ</strong> | 9–14 kHz | brittle, grainy, digital | cheap converters, over-saturated synths, cymbals |
+| 💜 <strong>HISS</strong> | 14–20 kHz | noisy, airless | tape, preamps, noisy samples |</p>
 <hr />
 <h2>Tour of the interface</h2>
 <p><img src="img/overview_annotated.png" alt="Annotated interface" width="100%"></p>
@@ -129,62 +158,82 @@ hr{border:none;border-top:1px solid var(--hair);margin:30px 0}
 <tr>
 <td><strong>1</strong></td>
 <td><strong>EPSILON · SUBTRACTIVE</strong></td>
-<td>The brand mark. Drag the bottom-right corner of the window to resize (60 %–180 %); everything scales together.</td>
+<td>The brand mark. Drag the bottom-right corner to resize the window (60 %–180 %); everything scales together.</td>
 </tr>
 <tr>
 <td><strong>2</strong></td>
 <td><strong>FIND HOT SPOTS</strong></td>
-<td>Reads the heat map and places up to 3 cuts on the hottest zones (−3 to −9 dB, width matched to how narrow the ring is). Press again to deepen. Never touches RUMBLE (use Low Cut for that).</td>
+<td>Reads the heat map and places up to 3 cuts on the hottest zones (−3 to −9 dB, width matched to how narrow the ring is). Press again to go deeper. Never touches RUMBLE (use Low Cut for that).</td>
 </tr>
 <tr>
 <td><strong>3</strong></td>
 <td><strong>HEAT MAP: FULL / LIGHT / OFF</strong></td>
-<td><strong>Full</strong> = scrolling heat waterfall + hot-spot markers (most detail). <strong>Light</strong> = no waterfall, half the frame rate — for big sessions on older Macs. <strong>Off</strong> = no analysis at all, zero GUI cost. The audio is identical in every mode.</td>
+<td><strong>Full</strong> = scrolling heat waterfall + hot-spot markers. <strong>Light</strong> = no waterfall, half the frame rate, for big sessions on older Macs. <strong>Off</strong> = no analysis, zero GUI cost. The sound is identical in every mode.</td>
 </tr>
 <tr>
 <td><strong>4</strong></td>
 <td><strong>RESET</strong></td>
-<td>Every band back to 0 dB at its default frequency, filters off, output 0 dB.</td>
+<td>Every band back to 0 dB at its default frequency, dynamics and LISTEN off, filters off, output 0 dB.</td>
 </tr>
 <tr>
 <td><strong>5</strong></td>
-<td><strong>OUTPUT</strong></td>
-<td>Trim −12 to +12 dB. After cutting a lot, nudge it up so you compare at equal loudness (louder always <em>sounds</em> better — don't let it fool you). Double-click = 0 dB.</td>
+<td><strong>? (HELP)</strong></td>
+<td>Opens the guide to all 10 sound properties: what they sound like, causes, instruments &amp; synths, and fixes. Click anywhere to close.</td>
 </tr>
 <tr>
 <td><strong>6</strong></td>
-<td><strong>Heat map display</strong></td>
-<td>Time scrolls downward. <strong>Indigo</strong> = balanced; <strong>magenta → orange → gold → white</strong> = a frequency sticking out above its neighbours. Glowing dots on the floor line mark the live hot spots. Vertical lines that stay bright are resonances — perfect cut targets.</td>
+<td><strong>OUTPUT</strong></td>
+<td>Trim −12 to +12 dB. After cutting, nudge it up so you compare at equal loudness (louder always <em>sounds</em> better). Double-click = 0 dB.</td>
 </tr>
 <tr>
 <td><strong>7</strong></td>
-<td><strong>Band node + live label</strong></td>
-<td>Numbered 1–6, painted in its zone colour, labelled with the sound-property name and the cut amount. The area carved out of the curve is tinted in the colour of whatever you are removing.</td>
+<td><strong>Heat map display</strong></td>
+<td>Time scrolls downward. <strong>Indigo</strong> = balanced; <strong>magenta → orange → gold → white</strong> = a frequency ringing out, brighter the harsher it is to the ear. Glowing dots on the floor line are the live hot spots. A bright vertical line that stays = a resonance to cut.</td>
 </tr>
 <tr>
 <td><strong>8</strong></td>
-<td><strong>Sound-property strip</strong></td>
-<td>The ten named zones. Each one <strong>glows when that region is hot</strong>. <strong>Click a glowing name</strong> to drop a cut exactly on its hottest frequency. Click again to go deeper.</td>
+<td><strong>Band node + live label</strong></td>
+<td>Numbered 1–6 in its zone colour, labelled with the sound-property name and cut. A <strong>dynamic</strong> band gets a ring and a rail: the rail fills to the cut happening right now (label shows <em>DYN live / max</em>). The carved area is tinted in the colour of what you are removing.</td>
 </tr>
 <tr>
 <td><strong>9</strong></td>
+<td><strong>Sound-property strip</strong></td>
+<td>The ten named zones. Each <strong>glows when that region is hot</strong>. <strong>Click a glowing name</strong> to drop a cut right on its hottest frequency; click again to go deeper.</td>
+</tr>
+<tr>
+<td><strong>10</strong></td>
 <td><strong>LOW CUT card</strong></td>
 <td>High-pass filter (see below).</td>
 </tr>
 <tr>
-<td><strong>10</strong></td>
+<td><strong>11</strong></td>
 <td><strong>Band cards 1–6</strong></td>
 <td>One card per bell cut (see below). Click a card to select its band.</td>
 </tr>
 <tr>
-<td><strong>11</strong></td>
+<td><strong>12</strong></td>
+<td><strong>LISTEN</strong></td>
+<td>Frequency isolator: hear only this band's slice of the sound. The graph darkens everything outside it and shows <em>LISTENING · NAME</em>. Click again (or another band's LISTEN) to switch.</td>
+</tr>
+<tr>
+<td><strong>13</strong></td>
+<td><strong>DYNAMIC</strong></td>
+<td>Dynamic EQ for this band: the cut only happens when the band gets louder than THRESH.</td>
+</tr>
+<tr>
+<td><strong>14</strong></td>
+<td><strong>THRESH</strong></td>
+<td>The dynamic threshold, −60 to 0 dB. The cut starts here and reaches the full CUT 6 dB above.</td>
+</tr>
+<tr>
+<td><strong>15</strong></td>
 <td><strong>HIGH CUT card</strong></td>
 <td>Low-pass filter (see below).</td>
 </tr>
 <tr>
-<td><strong>12</strong></td>
+<td><strong>16</strong></td>
 <td><strong>Hint bar</strong></td>
-<td>The mouse moves, always on screen so nobody needs the manual twice.</td>
+<td>The mouse moves, always on screen.</td>
 </tr>
 </tbody>
 </table>
@@ -276,8 +325,33 @@ hr{border:none;border-top:1px solid var(--hair);margin:30px 0}
 <td>0.3 – 12</td>
 <td>0.3–1 = broad tone shaping, 2–4 = musical cut, 6–12 = surgical notch for one ringing note.</td>
 </tr>
+<tr>
+<td><strong>7</strong></td>
+<td><strong>THRESH</strong></td>
+<td>−60 … 0 dB</td>
+<td>Only active with DYNAMIC. Start at −30, then lower it until the cut moves only on the loud, nasty moments.</td>
+</tr>
+<tr>
+<td><strong>8</strong></td>
+<td><strong>LISTEN</strong></td>
+<td>on / off</td>
+<td>The frequency isolator. Turn it on, sweep FREQ until the ugly sound is loudest, turn it off, then cut.</td>
+</tr>
+<tr>
+<td><strong>9</strong></td>
+<td><strong>DYNAMIC</strong></td>
+<td>on / off</td>
+<td>Turns the band into a dynamic EQ. The readout becomes <em>live / max</em> and the node shows a rail of the live cut.</td>
+</tr>
 </tbody>
 </table>
+<h3>LISTEN — the frequency isolator</h3>
+<p><img src="img/plugin_listen.png" alt="LISTEN isolating the BOXY band" width="100%"></p>
+<p>LISTEN plays <strong>only the slice of the incoming sound that the band covers</strong> (a band-pass at the band's FREQ and WIDTH, taken <em>before</em> any cutting), so you hear the problem on its own. It fades in and out smoothly, and only one band can listen at a time.</p>
+<p><strong>How to use it:</strong> press LISTEN → turn WIDTH up (6–8) for a narrow slice → sweep FREQ slowly → when the ugly ring is loudest, stop → turn LISTEN off → pull CUT down until it's gone, then back off 1–2 dB.</p>
+<h3>DYNAMIC — the dynamic EQ</h3>
+<p>A normal cut is always on. A <strong>dynamic</strong> cut follows the music: the band has its own level detector (listening to the incoming sound in that band, 4 ms attack / 90 ms release). Below <strong>THRESH</strong> nothing happens; 6 dB above THRESH the full <strong>CUT</strong> is applied; in between it scales smoothly.</p>
+<p>Great for: <strong>sibilance</strong> that only bites on S sounds, a <strong>boomy</strong> note that only rings on one bass note, <strong>harshness</strong> that only appears when the singer pushes, a <strong>guitar</strong> that gets honky on loud strums. The rest of the time the sound stays untouched and full.</p>
 <p>Default band positions sit on the classic trouble spots: <strong>90 Hz (BOOM) · 250 Hz (MUD) · 500 Hz (BOXY) · 1 kHz (HONK) · 3.5 kHz (HARSH) · 7 kHz (SIBILANCE).</strong></p>
 <h2>Low Cut &amp; High Cut</h2>
 <p><img src="img/filter_card.png" alt="Filter cards explained" width="100%"></p>
@@ -324,8 +398,8 @@ hr{border:none;border-top:1px solid var(--hair);margin:30px 0}
 <li><strong>Low Cut everything that isn't the low end.</strong> Vocals at 80–120 Hz, hats at 300–500 Hz, pads at 150 Hz. Use 12 dB/oct on vocals so it stays natural, 48 dB/oct when you need a wall.</li>
 <li><strong>Rap and Latin urban vocals:</strong> a gentle BOXY cut (−2 to −3 dB at ~400–500 Hz, WIDTH 2) + a narrow HARSH cut on whatever rings around 2.5–4 kHz usually beats any amount of top-end boosting. The vocal sounds <em>brighter</em> because the honk and harshness are gone.</li>
 <li><strong>808s and kicks fighting?</strong> On the 808, look at the BOOM zone while the kick hits. Cut a −3 dB, WIDTH 4 notch where the kick's punch lives (usually 60–100 Hz) on the 808 only.</li>
-<li><strong>Sibilance before the de-esser.</strong> A narrow −3 dB cut on the single hottest S frequency (look for the bright SIBILANCE line) lets your de-esser work half as hard.</li>
-<li><strong>Sweep to find, then cut.</strong> Not sure where the problem is? Set a band to −12 dB at WIDTH 8 and sweep FREQ slowly. When the problem <em>disappears</em>, you found it. Then back the cut off to −3 / −5 dB.</li>
+<li><strong>Your own de-esser.</strong> Band on the brightest SIBILANCE line, WIDTH 5, CUT −8 dB, <strong>DYNAMIC</strong> on, lower THRESH until the readout only moves on the S sounds.</li>
+<li><strong>Find it with LISTEN.</strong> Not sure where the problem is? Press LISTEN, WIDTH 8, and sweep FREQ. When the ugly sound jumps out, that's it. Turn LISTEN off and cut −3 to −5 dB there.</li>
 <li><strong>Match the loudness.</strong> After cutting, bring OUTPUT up by roughly half of your biggest cut before you judge. Equal level = honest decision.</li>
 <li><strong>Use the names as a vocabulary.</strong> Artist says <em>"it sounds cheap"</em>? Look for HONK and FIZZ. <em>"It's muddy"</em>? MUD and BOOM. <em>"It hurts"</em>? HARSH and SIBILANCE. The strip turns vague feedback into a frequency.</li>
 </ol>
@@ -336,24 +410,26 @@ hr{border:none;border-top:1px solid var(--hair);margin:30px 0}
 <li><strong>Telephone the hook in the last bar:</strong> automate Band 4 (HONK) to −24 dB at WIDTH 0.5 and turn Low Cut on — a classic transition.</li>
 <li><strong>Clean reverb returns:</strong> LOW CUT 250 Hz + HIGH CUT 8 kHz on the reverb bus, then a MUD cut. Reverb stops washing out the mix.</li>
 <li><strong>Heat map as a meter on the master:</strong> put Subtractive at the end of the master with all cuts at 0 dB and HEAT MAP: FULL. It changes nothing in the sound and shows you every ringing frequency in the whole mix.</li>
+<li><strong>Dynamic mud control on the beat bus:</strong> MUD band −4 dB, WIDTH 1.5, DYNAMIC on. It only cleans up when everything plays at once (the chorus) and leaves the sparse parts warm.</li>
+<li><strong>Duck the 808 only when the kick hits:</strong> on the 808, BOOM band at the kick's punch frequency, DYNAMIC on, THRESH just under the kick hits. It behaves like a frequency-specific sidechain without any routing.</li>
 <li><strong>Big sessions on an Intel Mac:</strong> HEAT MAP: LIGHT on every instance except the one you're working on.</li>
 </ul>
 <hr />
 <h2>Web Lab — test it in your browser</h2>
-<p><img src="img/lab_desktop_after.png" alt="Web Lab" width="72%"> <img src="img/lab_phone_after.png" alt="Web Lab on iPhone" width="24%"></p>
+<p><img src="img/lab_desktop_after.png" alt="Web Lab, LISTEN isolating BOXY and HARSH riding dynamically" width="72%"> <img src="img/lab_phone_help.png" alt="Web Lab help on iPhone" width="24%"></p>
 <p><strong><a href="https://epsilonmuz.github.io/Epsilon-Subtractive-/">Open the Web Lab →</a></strong> — same filter maths and heat-map logic as the plugin, running in your browser (works on iPhone too).</p>
 <ul>
 <li><strong>▶ PLAY</strong> a built-in demo: <em>Muddy beat</em> (boxy 480 Hz + ringing 3.15 kHz on purpose), <em>Harsh vocal-ish</em>, or <em>Pink noise</em>.</li>
 <li><strong>Load your song…</strong> to test on your own track (nothing is uploaded — it stays on your device).</li>
 <li><strong>Mic</strong> to analyse a live source (use headphones).</li>
-<li><strong>BYPASS</strong> for instant before/after.</li>
+<li><strong>BYPASS</strong> for instant before/after, <strong>LISTEN</strong> and <strong>DYNAMIC</strong> on every band, and <strong>? HELP</strong> with the full sound-property guide.</li>
 <li>On a phone: drag nodes with one finger, <strong>pinch</strong> a selected node for width, double-tap to reset or add.</li>
 </ul>
 <hr />
 <h2>Install (no build needed)</h2>
 <ol>
 <li>Download the installer for your system from <strong><a href="https://github.com/Epsilonmuz/Epsilon-Subtractive-/releases/tag/latest">Releases → latest</a></strong>.</li>
-<li><strong>Mac:</strong> open <code>Epsilon-Subtractive-macOS.pkg</code>. It puts the VST3 in <code>/Library/Audio/Plug-Ins/VST3</code>, the AU in <code>/Library/Audio/Plug-Ins/Components</code> and the app in <code>/Applications</code>. If macOS blocks it, right-click → <strong>Open</strong>, or run the <code>xattr</code> line in <code>INSTALL.txt</code>.</li>
+<li><strong>Mac:</strong> open <code>Epsilon-Subtractive-macOS.pkg</code>. The <strong>manual</strong> (<code>Epsilon-Subtractive-Manual.html</code>) is included in every download. It puts the VST3 in <code>/Library/Audio/Plug-Ins/VST3</code>, the AU in <code>/Library/Audio/Plug-Ins/Components</code> and the app in <code>/Applications</code>. If macOS blocks it, right-click → <strong>Open</strong>, or run the <code>xattr</code> line in <code>INSTALL.txt</code>.</li>
 <li><strong>Windows:</strong> run <code>Install-Epsilon-Subtractive.bat</code> as administrator (copies to <code>C:\Program Files\Common Files\VST3</code>).</li>
 <li>Rescan plugins in your DAW. In <strong>FL Studio</strong>: <em>Options → Manage plugins → Find more plugins</em>, then star <em>Epsilon Subtractive</em> under Effects.</li>
 </ol>
@@ -375,11 +451,11 @@ hr{border:none;border-top:1px solid var(--hair);margin:30px 0}
 <tbody>
 <tr>
 <td><code>engine_test</code></td>
-<td>Cuts measure exactly what the display says (−9 dB → −9.00 dB) at 44.1 / 48 / 96 kHz · filters hit −3 dB at the corner · it <strong>never boosts</strong> (200 random settings) · automation storm stays stable · CPU ≈ 0.6 % of one core with every band and both 48 dB filters on</td>
+<td>Cuts measure exactly what the display says (−9 dB → −9.00 dB) at 44.1 / 48 / 96 kHz · filters hit −3 dB at the corner · <strong>DYNAMIC</strong> leaves a quiet note alone and cuts a loud one by exactly −12 dB · <strong>LISTEN</strong> passes the band at 0 dB and pushes 10× away down 26 dB · it <strong>never boosts</strong> (200 random settings) · automation storm stays stable · ear weighting makes HARSH brighter than MUD · CPU ≈ 0.5 % of one core with 6 dynamic bands and both 48 dB filters</td>
 </tr>
 <tr>
 <td><code>ui_snapshot</code></td>
-<td>Builds the real editor, plays a test mix with a ringing 3.15 kHz and a boxy 480 Hz, presses FIND HOT SPOTS and checks it cut <strong>HARSH</strong> and <strong>BOXY</strong>, renders the screenshots above, times a full repaint, and checks session save / reload</td>
+<td>Builds the real editor, plays a test mix with a ringing 3.15 kHz and a boxy 480 Hz, presses FIND HOT SPOTS and checks it cut <strong>HARSH</strong> and <strong>BOXY</strong>, turns DYNAMIC and LISTEN on, opens HELP, renders the screenshots in this manual, times a full repaint, and checks session save / reload</td>
 </tr>
 <tr>
 <td><code>pluginval</code></td>
@@ -387,7 +463,7 @@ hr{border:none;border-top:1px solid var(--hair);margin:30px 0}
 </tr>
 <tr>
 <td>Web Lab</td>
-<td>Headless Chrome on desktop and iPhone sizes, plays the demo, presses FIND HOT SPOTS, fails on any JS error</td>
+<td>Headless Chrome at desktop and iPhone size: plays the demo, FIND HOT SPOTS, DYNAMIC riding, LISTEN isolating, HELP showing all 10 properties, no JS errors</td>
 </tr>
 </tbody>
 </table>

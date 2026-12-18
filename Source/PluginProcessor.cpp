@@ -10,7 +10,9 @@ EpsilonSubtractiveProcessor::EpsilonSubtractiveProcessor()
 {
     for (int b = 0; b < kNumBands; ++b)
         bp[b] = { apvts.getRawParameterValue (bandId (b, "on")),  apvts.getRawParameterValue (bandId (b, "freq")),
-                  apvts.getRawParameterValue (bandId (b, "cut")), apvts.getRawParameterValue (bandId (b, "q")) };
+                  apvts.getRawParameterValue (bandId (b, "cut")), apvts.getRawParameterValue (bandId (b, "q")),
+                  apvts.getRawParameterValue (bandId (b, "dyn")), apvts.getRawParameterValue (bandId (b, "thr")) };
+    listen = apvts.getRawParameterValue ("listen");
     lcOn = apvts.getRawParameterValue ("lcOn"); lcHz = apvts.getRawParameterValue ("lcHz"); lcSlope = apvts.getRawParameterValue ("lcSlope");
     hcOn = apvts.getRawParameterValue ("hcOn"); hcHz = apvts.getRawParameterValue ("hcHz"); hcSlope = apvts.getRawParameterValue ("hcSlope");
     outDb = apvts.getRawParameterValue ("out");
@@ -37,7 +39,12 @@ juce::AudioProcessorValueTreeState::ParameterLayout EpsilonSubtractiveProcessor:
         l.add (std::make_unique<AudioParameterFloat> (ParameterID { bandId (b, "cut"), 1 }, n + "Cut", NormalisableRange<float> (kMaxCutDb, 0.0f, 0.01f, 0.6f), 0.0f,
                                                       AudioParameterFloatAttributes().withLabel ("dB")));
         l.add (std::make_unique<AudioParameterFloat> (ParameterID { bandId (b, "q"), 1 }, n + "Q", NormalisableRange<float> (0.3f, 12.0f, 0.01f, 0.4f), kDefaultBandQ[b]));
+        l.add (std::make_unique<AudioParameterBool>  (ParameterID { bandId (b, "dyn"), 2 }, n + "Dynamic", false));
+        l.add (std::make_unique<AudioParameterFloat> (ParameterID { bandId (b, "thr"), 2 }, n + "Threshold", NormalisableRange<float> (-60.0f, 0.0f, 0.1f), -30.0f,
+                                                      AudioParameterFloatAttributes().withLabel ("dB")));
     }
+    l.add (std::make_unique<AudioParameterChoice> (ParameterID { "listen", 2 }, "Listen (isolate band)",
+                                                   StringArray { "Off", "Band 1", "Band 2", "Band 3", "Band 4", "Band 5", "Band 6" }, 0));
     l.add (std::make_unique<AudioParameterBool>   (ParameterID { "lcOn", 1 }, "Low Cut On", false));
     l.add (std::make_unique<AudioParameterFloat>  (ParameterID { "lcHz", 1 }, "Low Cut Freq", freqRange (20.0f, 500.0f), 30.0f,
                                                    AudioParameterFloatAttributes().withStringFromValueFunction (hzText)));
@@ -55,7 +62,9 @@ Params EpsilonSubtractiveProcessor::readParams() const
 {
     Params p;
     for (int b = 0; b < kNumBands; ++b)
-        p.band[b] = { bp[b].on->load() > 0.5f, bp[b].freq->load(), bp[b].cut->load(), bp[b].q->load() };
+        p.band[b] = { bp[b].on->load() > 0.5f, bp[b].freq->load(), bp[b].cut->load(), bp[b].q->load(),
+                      bp[b].dyn->load() > 0.5f, bp[b].thr->load() };
+    p.listenBand = (int) listen->load() - 1;
     p.lowCutOn  = lcOn->load() > 0.5f; p.lowCutHz  = lcHz->load(); p.lowCutSlope  = (int) lcSlope->load();
     p.highCutOn = hcOn->load() > 0.5f; p.highCutHz = hcHz->load(); p.highCutSlope = (int) hcSlope->load();
     p.outputDb = outDb->load();

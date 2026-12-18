@@ -37,11 +37,16 @@ void SubtractiveLookAndFeel::drawRotarySlider (juce::Graphics& g, int x, int y, 
     juce::ColourGradient body (juce::Colour (0xff3a3f4c), c.x, c.y - capR, juce::Colour (0xff15171d), c.x, c.y + capR, false);
     g.setGradientFill (body); g.fillEllipse (c.x - capR, c.y - capR, capR * 2, capR * 2);
     // fine knurled edge
-    g.setColour (juce::Colours::white.withAlpha (0.06f));
-    for (int i = 0; i < 48; ++i)
     {
-        const float a = juce::MathConstants<float>::twoPi * (float) i / 48.0f;
-        g.drawLine (c.x + std::sin (a) * capR * 0.86f, c.y - std::cos (a) * capR * 0.86f, c.x + std::sin (a) * capR, c.y - std::cos (a) * capR, 1.0f);
+        juce::Path knurl;
+        for (int i = 0; i < 40; ++i)
+        {
+            const float a = juce::MathConstants<float>::twoPi * (float) i / 40.0f;
+            knurl.startNewSubPath (c.x + std::sin (a) * capR * 0.86f, c.y - std::cos (a) * capR * 0.86f);
+            knurl.lineTo (c.x + std::sin (a) * capR, c.y - std::cos (a) * capR);
+        }
+        g.setColour (juce::Colours::white.withAlpha (0.06f));
+        g.strokePath (knurl, juce::PathStrokeType (1.0f));
     }
     const float faceR = capR * 0.78f;
     juce::ColourGradient face (juce::Colour (0xff4a505e), c.x - faceR * 0.4f, c.y - faceR * 0.6f, juce::Colour (0xff1f222b), c.x + faceR * 0.5f, c.y + faceR, true);
@@ -58,15 +63,16 @@ void SubtractiveLookAndFeel::drawButtonBackground (juce::Graphics& g, juce::Butt
 {
     auto r = b.getLocalBounds().toFloat().reduced (0.5f);
     const bool on = b.getToggleState();
-    g.setColour (on ? ui::champagne : (down ? ui::hairline : over ? ui::panelHi.brighter (0.15f) : ui::panelHi));
+    const auto onCol = b.getProperties().contains ("accent") ? juce::Colour ((juce::uint32) (juce::int64) b.getProperties()["accent"]) : ui::champagne;
+    g.setColour (on ? onCol : (down ? ui::hairline : over ? ui::panelHi.brighter (0.15f) : ui::panelHi));
     g.fillRoundedRectangle (r, r.getHeight() * 0.5f);
-    g.setColour (on ? ui::champagne.brighter (0.3f) : ui::hairline.brighter (0.25f));
+    g.setColour (on ? onCol.brighter (0.3f) : ui::hairline.brighter (0.25f));
     g.drawRoundedRectangle (r, r.getHeight() * 0.5f, 1.0f);
 }
 
 void SubtractiveLookAndFeel::drawButtonText (juce::Graphics& g, juce::TextButton& b, bool, bool)
 {
-    g.setFont (ui::font (juce::jmin (13.0f, b.getHeight() * 0.42f), true).withExtraKerningFactor (0.08f));
+    g.setFont (ui::font (juce::jmin (13.0f, b.getHeight() * 0.46f), true).withExtraKerningFactor (0.06f));
     g.setColour (b.getToggleState() ? ui::bg : ui::text);
     g.drawText (b.getButtonText(), b.getLocalBounds(), juce::Justification::centred);
 }
@@ -93,7 +99,6 @@ HeatDisplay::HeatDisplay (EpsilonSubtractiveProcessor& p) : proc (p)
     history.assign ((size_t) (1 << kMaxOrder), 0.0f);
     fftBuf.assign ((size_t) (2 << kMaxOrder), 0.0f);
     magsDb.assign ((size_t) (1 << kMaxOrder), -120.0f);
-    waterfall = juce::Image (juce::Image::RGB, HeatAnalyzer::kCols, 132, true);
     setMode (Mode::Full);
     for (auto* param : proc.getParameters())
         if (auto* rp = dynamic_cast<juce::RangedAudioParameter*> (param))
@@ -118,7 +123,7 @@ void HeatDisplay::setMode (Mode m)
     window.resize ((size_t) fftSize);
     juce::dsp::WindowingFunction<float>::fillWindowingTables (window.data(), (size_t) fftSize, juce::dsp::WindowingFunction<float>::hann, false);
     proc.analyserWanted = (m != Mode::Off);
-    if (m == Mode::Off) { std::fill (std::begin (heat.heat), std::end (heat.heat), 0.0f); waterfall.clear (waterfall.getBounds(), juce::Colour (0xff0c0e16)); }
+    if (m == Mode::Off) { std::fill (std::begin (heat.heat), std::end (heat.heat), 0.0f); if (waterfall.isValid()) waterfall.clear (waterfall.getBounds(), juce::Colour (0xff0c0e16)); }
     startTimerHz (m == Mode::Light ? 15 : 30);
     repaint();
 }
@@ -129,6 +134,16 @@ void HeatDisplay::resized()
     strip = r.removeFromBottom (40.0f);
     r.removeFromBottom (6.0f);
     plot = r;
+    const int w = juce::jmax (1, (int) plot.getWidth()), h = juce::jmax (1, (int) plot.getHeight());
+    if (! waterfall.isValid() || waterfall.getWidth() != w || waterfall.getHeight() != h)
+    {
+        waterfall = juce::Image (juce::Image::RGB, w, h, true);
+        waterfall.clear (waterfall.getBounds(), juce::Colour (0xff0c0e16));
+    }
+    xToCol.resize ((size_t) w);
+    for (int x = 0; x < w; ++x)
+        xToCol[(size_t) x] = juce::jlimit (0.0f, (float) HeatAnalyzer::kCols - 1.001f,
+                                           hzToNorm (normToHz ((x + 0.5f) / (float) w)) * HeatAnalyzer::kCols - 0.5f);
     curveDirty = true;
 }
 
@@ -146,7 +161,10 @@ juce::Point<float> HeatDisplay::nodePos (int b) const
 void HeatDisplay::timerCallback()
 {
     if (mode != Mode::Off) analyse();
-    if (curveDirty.exchange (false)) rebuildCurve();
+    float now[kNumBands]; proc.liveCuts (now);
+    bool moved = false;
+    for (int b = 0; b < kNumBands; ++b) if (std::abs (now[b] - live[b]) > 0.05f) { live[b] = now[b]; moved = true; }
+    if (curveDirty.exchange (false) || moved) rebuildCurve();
     repaint();
 }
 
@@ -201,14 +219,23 @@ void HeatDisplay::analyse()
 
 void HeatDisplay::pushWaterfallRow()
 {
-    waterfall.moveImageSection (0, 1, 0, 0, waterfall.getWidth(), waterfall.getHeight() - 1);
-    juce::Image::BitmapData bd (waterfall, 0, 0, waterfall.getWidth(), 1, juce::Image::BitmapData::writeOnly);
+    if (! waterfall.isValid()) return;
+    const int w = waterfall.getWidth(), h = waterfall.getHeight(), step = 3;
+    float v[HeatAnalyzer::kCols];
     for (int c = 0; c < HeatAnalyzer::kCols; ++c)
     {
         // broad content stays deep and calm; only resonances that stick out burn hot
         const float level = juce::jlimit (0.0f, 1.0f, (heat.levelDb[c] + 90.0f) / 80.0f);
-        const float v = juce::jlimit (0.0f, 1.0f, level * level * 0.42f + heat.heat[c] * 0.72f);
-        bd.setPixelColour (c, 0, juce::Colour (heatColour (v)));
+        v[c] = juce::jlimit (0.0f, 1.0f, level * level * 0.42f + heat.heat[c] * 0.72f);
+    }
+    waterfall.moveImageSection (0, step, 0, 0, w, h - step);
+    juce::Image::BitmapData bd (waterfall, 0, 0, w, step, juce::Image::BitmapData::writeOnly);
+    for (int x = 0; x < w; ++x)
+    {
+        const float fc = xToCol[(size_t) x];
+        const int c0 = (int) fc; const float t = fc - (float) c0;
+        const auto col = juce::Colour (heatColour (v[c0] + t * (v[c0 + 1] - v[c0])));
+        for (int y = 0; y < step; ++y) bd.setPixelColour (x, y, col);
     }
 }
 
@@ -223,7 +250,8 @@ void HeatDisplay::rebuildCurve()
     for (int i = 0; i <= n; ++i)
     {
         const float x = plot.getX() + plot.getWidth() * (float) i / (float) n;
-        const float db = (float) Engine::responseDb (shown, sr, hzForX (x)) - shown.outputDb;
+        // the curve shows what is happening right now (dynamic bands move with the music)
+        const float db = (float) Engine::responseDbLive (shown, live, sr, hzForX (x)) - shown.outputDb;
         const float y = juce::jlimit (plot.getY(), plot.getBottom() + 40.0f, yForDb (juce::jmax (-40.0f, db)));
         if (i == 0) curve.startNewSubPath (x, y); else curve.lineTo (x, y);
         cutFill.lineTo (x, y);
@@ -241,9 +269,8 @@ void HeatDisplay::paint (juce::Graphics& g)
     g.setColour (juce::Colour (0xff0c0e16)); g.fillRect (plot);
     if (mode == Mode::Full)
     {
-        g.setImageResamplingQuality (juce::Graphics::mediumResamplingQuality);
         g.setOpacity (0.85f);
-        g.drawImage (waterfall, plot, juce::RectanglePlacement::stretchToFit);
+        g.drawImageAt (waterfall, (int) plot.getX(), (int) plot.getY());
         g.setOpacity (1.0f);
     }
     // zone tint bands (very subtle) + separators
@@ -326,6 +353,14 @@ void HeatDisplay::paint (juce::Graphics& g)
         const bool active = on && shown.band[b].cutDb < -0.05f;
         const bool hot = (b == dragBand || b == hoverBand || b == selectedBand);
         const float r = hot ? 11.0f : 9.0f;
+        if (on && shown.band[b].dyn && active)
+        {
+            // dynamic: a rail from 0 dB to the max cut, filled to where the cut is right now
+            const float y0 = yForDb (0.0f), yl = yForDb (live[b]);
+            g.setColour (col.withAlpha (0.18f)); g.fillRoundedRectangle (pos.x - 3, y0, 6, pos.y - y0, 3.0f);
+            g.setColour (col);                    g.fillRoundedRectangle (pos.x - 3, y0, 6, yl - y0, 3.0f);
+            g.setColour (col.withAlpha (0.9f));   g.drawEllipse (pos.x - r - 5, pos.y - r - 5, (r + 5) * 2, (r + 5) * 2, 1.0f);
+        }
         if (active) { g.setColour (col.withAlpha (0.25f)); g.fillEllipse (pos.x - r * 2, pos.y - r * 2, r * 4, r * 4); }
         g.setColour (on ? col : ui::textDim.withAlpha (0.6f)); g.fillEllipse (pos.x - r, pos.y - r, r * 2, r * 2);
         g.setColour (juce::Colours::white.withAlpha (hot ? 1.0f : 0.75f)); g.drawEllipse (pos.x - r, pos.y - r, r * 2, r * 2, hot ? 2.0f : 1.2f);
@@ -334,8 +369,10 @@ void HeatDisplay::paint (juce::Graphics& g)
 
         // label above the node
         const juce::String name = z.name;
-        const juce::String val = active ? juce::String (shown.band[b].cutDb, 1) + " dB" : ui::hzText (shown.band[b].freq);
-        auto lab = juce::Rectangle<float> (96.0f, 34.0f).withCentre ({ pos.x, pos.y - r - 22.0f });
+        const juce::String val = ! active ? ui::hzText (shown.band[b].freq)
+                               : shown.band[b].dyn ? "DYN " + juce::String (live[b], 1) + " / " + juce::String (shown.band[b].cutDb, 0) + " dB"
+                                                   : juce::String (shown.band[b].cutDb, 1) + " dB";
+        auto lab = juce::Rectangle<float> (116.0f, 34.0f).withCentre ({ pos.x, pos.y - r - 22.0f });
         if (lab.getY() < plot.getY() + 2) lab = lab.withY (pos.y + r + 6.0f);
         lab = lab.withX (juce::jlimit (plot.getX() + 2, plot.getRight() - lab.getWidth() - 2, lab.getX()));
         {
@@ -348,6 +385,21 @@ void HeatDisplay::paint (juce::Graphics& g)
         g.drawText (name, lab.removeFromTop (16), juce::Justification::centred);
         g.setColour (ui::text.withAlpha (on ? 0.85f : 0.4f)); g.setFont (ui::font (11.0f));
         g.drawText (val, lab, juce::Justification::centredTop);
+    }
+    // LISTEN: dim everything outside the isolated slice
+    if (shown.listenBand >= 0)
+    {
+        const auto& lb = shown.band[shown.listenBand];
+        const float spread = std::pow (2.0f, 0.7f / juce::jmax (0.5f, lb.q));
+        const float xa = xForHz (lb.freq / spread), xb = xForHz (lb.freq * spread);
+        g.setColour (juce::Colours::black.withAlpha (0.55f));
+        g.fillRect (plot.withRight (xa)); g.fillRect (plot.withLeft (xb));
+        const auto col = ui::zoneColour (lb.freq);
+        g.setColour (col.withAlpha (0.9f)); g.drawVerticalLine ((int) xa, plot.getY(), plot.getBottom()); g.drawVerticalLine ((int) xb, plot.getY(), plot.getBottom());
+        auto tag = juce::Rectangle<float> (230.0f, 26.0f).withCentre ({ juce::jlimit (plot.getX() + 120, plot.getRight() - 120, (xa + xb) * 0.5f), plot.getY() + 22 });
+        g.setColour (col); g.fillRoundedRectangle (tag, 13.0f);
+        g.setColour (ui::bg); g.setFont (ui::font (12.0f, true).withExtraKerningFactor (0.06f));
+        g.drawText (juce::String::fromUTF8 ("LISTENING \u00b7 ") + subtractive::zoneFor (lb.freq).name + "  " + ui::hzText (lb.freq), tag, juce::Justification::centred);
     }
     g.restoreState();
     g.setColour (ui::hairline); g.drawRoundedRectangle (plot.reduced (0.5f), 14.0f, 1.0f);
@@ -548,17 +600,30 @@ void HeatDisplay::findHotSpots()
 // Band card
 BandCard::BandCard (EpsilonSubtractiveProcessor& p, int b) : proc (p), band (b)
 {
-    for (auto* k : { &cut, &freq, &q }) addAndMakeVisible (k);
-    addAndMakeVisible (power);
+    for (auto* k : { &cut, &freq, &q, &thr }) addAndMakeVisible (k);
+    addAndMakeVisible (power); addAndMakeVisible (dynBtn); addAndMakeVisible (listenBtn);
     cut.getProperties().set ("fromEnd", true);
     aCut  = std::make_unique<SA> (proc.apvts, EpsilonSubtractiveProcessor::bandId (b, "cut"), cut);
     aFreq = std::make_unique<SA> (proc.apvts, EpsilonSubtractiveProcessor::bandId (b, "freq"), freq);
     aQ    = std::make_unique<SA> (proc.apvts, EpsilonSubtractiveProcessor::bandId (b, "q"), q);
     aOn   = std::make_unique<BA> (proc.apvts, EpsilonSubtractiveProcessor::bandId (b, "on"), power);
+    aThr  = std::make_unique<SA> (proc.apvts, EpsilonSubtractiveProcessor::bandId (b, "thr"), thr);
+    dynBtn.setClickingTogglesState (true);
+    aDyn  = std::make_unique<BA> (proc.apvts, EpsilonSubtractiveProcessor::bandId (b, "dyn"), dynBtn);
+    thr.setDoubleClickReturnValue (true, -30.0);
+    dynBtn.setTooltip ("Dynamic EQ: the cut only happens when this band gets louder than THRESHOLD");
+    listenBtn.setTooltip ("Isolate: hear only the slice of sound this band is working on");
+    thr.setTooltip ("Dynamic threshold: the cut starts here and is full 6 dB above");
+    listenBtn.onClick = [this] {
+        auto* p = proc.apvts.getParameter ("listen");
+        const bool already = (int) std::round (p->convertFrom0to1 (p->getValue())) == band + 1;
+        p->beginChangeGesture(); p->setValueNotifyingHost (p->convertTo0to1 (already ? 0.0f : (float) (band + 1))); p->endChangeGesture();
+        if (onSelect) onSelect (band);
+    };
     cut.setDoubleClickReturnValue (true, 0.0);
     q.setDoubleClickReturnValue (true, kDefaultBandQ[b]);
     freq.setDoubleClickReturnValue (true, kDefaultBandHz[b]);
-    for (auto* k : { &cut, &freq, &q }) k->onDragStart = [this] { if (onSelect) onSelect (band); };
+    for (auto* k : { &cut, &freq, &q, &thr }) k->onDragStart = [this] { if (onSelect) onSelect (band); };
     cut.setTooltip ("How much of this sound to remove"); q.setTooltip ("Width: low = broad, high = surgical"); freq.setTooltip ("Where the problem lives");
     startTimerHz (15);
 }
@@ -568,22 +633,34 @@ void BandCard::timerCallback()
     const auto c = ui::zoneColour ((float) freq.getValue());
     const bool on = power.getToggleState();
     for (auto* k : { &cut, &freq, &q }) { k->accent = c; k->setEnabled (on); }
+    thr.accent = c; thr.setEnabled (on && dynBtn.getToggleState());
     power.accent = c;
+    auto* lp = proc.apvts.getParameter ("listen");
+    const bool listening = (int) std::round (lp->convertFrom0to1 (lp->getValue())) == band + 1;
+    listenBtn.setToggleState (listening, juce::dontSendNotification);
+    for (auto* btn : { &dynBtn, &listenBtn }) btn->getProperties().set ("accent", (juce::int64) c.getARGB());
     // repaint only when something visible changed (keeps the GUI light on an Intel Mac)
-    const auto key = juce::String (freq.getValue(), 0) + "|" + juce::String (cut.getValue(), 1) + "|" + juce::String (q.getValue(), 1) + (on ? "1" : "0") + (selected ? "s" : "");
-    if (key != lastName) { lastName = key; repaint(); }
+    const auto key = juce::String (freq.getValue(), 0) + "|" + juce::String (cut.getValue(), 1) + "|" + juce::String (q.getValue(), 1) + (on ? "1" : "0") + (selected ? "s" : "")
+                   + (dynBtn.getToggleState() ? "d" : "") + (listening ? "l" : "") + juce::String (thr.getValue(), 0);
+    if (key != lastName || (dynBtn.getToggleState() && on)) { lastName = key; repaint(); }
 }
 
 void BandCard::resized()
 {
-    auto r = getLocalBounds().reduced (10, 8);
+    auto r = getLocalBounds().reduced (8, 8);
     power.setBounds (r.getRight() - 22, r.getY(), 22, 22);
-    r.removeFromTop (44);
-    cut.setBounds (r.removeFromTop (78).withSizeKeepingCentre (78, 78));
-    r.removeFromTop (18);
-    auto row = r.removeFromTop (46);
-    freq.setBounds (row.removeFromLeft (row.getWidth() / 2).withSizeKeepingCentre (44, 44));
-    q.setBounds (row.withSizeKeepingCentre (44, 44));
+    r.removeFromTop (46);
+    cut.setBounds (r.removeFromTop (88).withSizeKeepingCentre (88, 88));
+    r.removeFromTop (30);
+    auto row = r.removeFromTop (40);
+    const int w = row.getWidth() / 3;
+    freq.setBounds (row.removeFromLeft (w).withSizeKeepingCentre (38, 38));
+    q.setBounds (row.removeFromLeft (w).withSizeKeepingCentre (38, 38));
+    thr.setBounds (row.withSizeKeepingCentre (38, 38));
+    r.removeFromTop (22);
+    auto btns = r.removeFromTop (24);
+    listenBtn.setBounds (btns.removeFromLeft (btns.getWidth() / 2).reduced (2, 0));
+    dynBtn.setBounds (btns.reduced (2, 0));
 }
 
 void BandCard::paint (juce::Graphics& g)
@@ -612,10 +689,15 @@ void BandCard::paint (juce::Graphics& g)
 
     // value under the big knob
     g.setColour (on ? ui::text : ui::textDim); g.setFont (ui::font (13.0f, true));
-    g.drawText (active ? juce::String (cut.getValue(), 1) + " dB" : "0 dB", cut.getBounds().translated (0, 76).withHeight (16), juce::Justification::centred);
-    g.setColour (ui::textDim); g.setFont (ui::font (10.0f, true).withExtraKerningFactor (0.08f));
-    g.drawText ("FREQ", freq.getBounds().translated (0, 44).withHeight (12).expanded (10, 0), juce::Justification::centred);
-    g.drawText ("WIDTH " + juce::String (q.getValue(), 1), q.getBounds().translated (0, 44).withHeight (12).expanded (14, 0), juce::Justification::centred);
+    float liveNow[kNumBands]; proc.liveCuts (liveNow);
+    g.drawText (! active ? "0 dB" : dynBtn.getToggleState() ? juce::String (liveNow[band], 1) + " / " + juce::String (cut.getValue(), 0) + " dB"
+                                                            : juce::String (cut.getValue(), 1) + " dB",
+                cut.getBounds().translated (0, 90).withHeight (16).expanded (20, 0), juce::Justification::centred);
+    g.setColour (ui::textDim); g.setFont (ui::font (9.5f, true).withExtraKerningFactor (0.04f));
+    g.drawText ("FREQ", freq.getBounds().translated (0, 39).withHeight (12).expanded (8, 0), juce::Justification::centred);
+    g.drawText ("WIDTH", q.getBounds().translated (0, 39).withHeight (12).expanded (8, 0), juce::Justification::centred);
+    g.setColour (dynBtn.getToggleState() && on ? ui::textDim : ui::textDim.withAlpha (0.4f));
+    g.drawText ("THRESH", thr.getBounds().translated (0, 39).withHeight (12).expanded (10, 0), juce::Justification::centred);
 }
 
 //==============================================================================
@@ -650,8 +732,8 @@ void FilterCard::resized()
     auto r = getLocalBounds().reduced (10, 8);
     power.setBounds (r.getRight() - 22, r.getY(), 22, 22);
     r.removeFromTop (44);
-    freq.setBounds (r.removeFromTop (78).withSizeKeepingCentre (78, 78));
-    r.removeFromTop (22);
+    freq.setBounds (r.removeFromTop (88).withSizeKeepingCentre (88, 88));
+    r.removeFromTop (40);
     slope.setBounds (r.removeFromTop (28).withSizeKeepingCentre (84, 26));
 }
 
@@ -669,7 +751,7 @@ void FilterCard::paint (juce::Graphics& g)
     g.setColour (ui::textDim); g.setFont (ui::font (11.0f));
     g.drawText (low ? "removes rumble below" : "removes hiss above", t.getX(), t.getY() + 19, t.getWidth(), 14, juce::Justification::centredLeft);
     g.setColour (on ? ui::text : ui::textDim); g.setFont (ui::font (13.0f, true));
-    g.drawText (on ? ui::hzText ((float) freq.getValue()) : "OFF", freq.getBounds().translated (0, 76).withHeight (16), juce::Justification::centred);
+    g.drawText (on ? ui::hzText ((float) freq.getValue()) : "OFF", freq.getBounds().translated (0, 90).withHeight (16), juce::Justification::centred);
 }
 
 //==============================================================================
@@ -691,7 +773,10 @@ EpsilonSubtractiveEditor::EpsilonSubtractiveEditor (EpsilonSubtractiveProcessor&
     }
     display.onBandSelected = [this] (int i) { selectBand (i); };
 
-    for (auto* btn : { &findBtn, &modeBtn, &resetBtn }) content.addAndMakeVisible (btn);
+    for (auto* btn : { &findBtn, &modeBtn, &resetBtn, &helpBtn }) content.addAndMakeVisible (btn);
+    helpBtn.setTooltip ("What every sound property means, which instruments live there, and how to fix it");
+    helpBtn.onClick = [this] { help.setVisible (! help.isVisible()); help.toFront (false); };
+    content.addChildComponent (help);
     findBtn.onClick = [this] { display.findHotSpots(); };
     findBtn.setTooltip ("Listens to the heat map and places up to 3 gentle cuts on the hottest spots");
     modeBtn.onClick = [this] { cycleMode(); };
@@ -752,7 +837,7 @@ void EpsilonSubtractiveEditor::paintContent (juce::Graphics& g)
     g.drawText (juce::String::fromUTF8 ("Subtractive EQ  \u00b7  find it, name it, carve it"), 201, 42, 320, 16, juce::Justification::centredLeft);
 
     g.setColour (ui::textDim); g.setFont (ui::font (10.0f, true).withExtraKerningFactor (0.1f));
-    g.drawText ("OUTPUT", output.getBounds().withY (output.getY() - 1).withX (output.getRight() + 4).withWidth (60).withHeight (14), juce::Justification::centredLeft);
+    g.drawText ("OUTPUT", output.getBounds().withY (output.getY() - 1).withX (output.getRight() + 4).withWidth (50).withHeight (14), juce::Justification::centredLeft);
     g.setColour (ui::text); g.setFont (ui::font (12.0f, true));
     g.drawText ((output.getValue() > 0 ? "+" : "") + juce::String (output.getValue(), 1) + " dB",
                 output.getBounds().withY (output.getY() + 15).withX (output.getRight() + 4).withWidth (60).withHeight (16), juce::Justification::centredLeft);
@@ -769,16 +854,69 @@ void EpsilonSubtractiveEditor::resized()
     content.setBounds (0, 0, kW, kH);
     content.setTransform (juce::AffineTransform::scale (s));
 
-    findBtn.setBounds (kW - 520, 20, 160, 34);
-    modeBtn.setBounds (kW - 350, 20, 150, 34);
-    resetBtn.setBounds (kW - 190, 20, 70, 34);
-    output.setBounds (kW - 110, 14, 44, 44);
+    findBtn.setBounds (kW - 570, 20, 160, 34);
+    modeBtn.setBounds (kW - 400, 20, 150, 34);
+    resetBtn.setBounds (kW - 240, 20, 70, 34);
+    helpBtn.setBounds (kW - 162, 20, 34, 34);
+    output.setBounds (kW - 116, 14, 44, 44);
 
     display.setBounds (20, 70, kW - 40, 384);
 
-    auto row = juce::Rectangle<int> (20, 462, kW - 40, 212);
+    help.setBounds (0, 0, kW, kH);
+    auto row = juce::Rectangle<int> (20, 462, kW - 40, 292);
     const int w = row.getWidth() / 8;
     lowCut.setBounds (row.removeFromLeft (w));
     for (auto* b : bands) b->setBounds (row.removeFromLeft (w));
     highCut.setBounds (row);
+}
+
+//==============================================================================
+void HelpOverlay::paint (juce::Graphics& g)
+{
+    g.fillAll (ui::bg);
+    auto r = getLocalBounds().reduced (28, 18);
+    g.setColour (ui::champagne); g.setFont (ui::font (12.0f, true).withExtraKerningFactor (0.3f));
+    g.drawText ("HELP", r.removeFromTop (16), juce::Justification::centredLeft);
+    g.setColour (ui::text); g.setFont (ui::font (22.0f).withExtraKerningFactor (0.05f));
+    g.drawText ("The 10 sound properties", r.removeFromTop (30), juce::Justification::centredLeft);
+    g.setColour (ui::textDim); g.setFont (ui::font (12.0f));
+    g.drawText (juce::String::fromUTF8 ("Brighter heat = that frequency rings out more, weighted by how harsh the ear finds it. LISTEN isolates a band; DYNAMIC cuts only when it gets too loud. Click anywhere to close."),
+                r.removeFromTop (18), juce::Justification::centredLeft);
+    r.removeFromTop (8);
+
+    const int colW[] = { 150, 290, 300 };
+    auto header = r.removeFromTop (18);
+    g.setColour (ui::champagne); g.setFont (ui::font (10.5f, true).withExtraKerningFactor (0.12f));
+    g.drawText ("PROPERTY", header.removeFromLeft (colW[0]), juce::Justification::centredLeft);
+    g.drawText ("SOUNDS LIKE  /  USUALLY CAUSED BY", header.removeFromLeft (colW[1]), juce::Justification::centredLeft);
+    g.drawText ("INSTRUMENTS & SYNTHS THAT LIVE HERE", header.removeFromLeft (colW[2]), juce::Justification::centredLeft);
+    g.drawText ("HOW TO FIX IT", header, juce::Justification::centredLeft);
+
+    const int rowH = (r.getHeight() - 4) / kNumZones;
+    for (int z = 0; z < kNumZones; ++z)
+    {
+        auto row = r.removeFromTop (rowH);
+        const auto col = juce::Colour (kZones[z].colour);
+        g.setColour (col.withAlpha (z % 2 ? 0.05f : 0.09f)); g.fillRoundedRectangle (row.toFloat().reduced (0, 2), 8.0f);
+        g.setColour (col); g.fillRoundedRectangle (row.toFloat().reduced (0, 2).withWidth (4), 2.0f);
+        auto c0 = row.removeFromLeft (colW[0]).reduced (12, 4);
+        g.setFont (ui::font (14.0f, true).withExtraKerningFactor (0.06f));
+        g.drawText (kZones[z].name, c0.removeFromTop (c0.getHeight() / 2), juce::Justification::bottomLeft);
+        g.setColour (ui::textDim); g.setFont (ui::font (11.0f));
+        g.drawText (ui::hzText (kZones[z].lo) + " - " + ui::hzText (juce::jmin (kZones[z].hi, 20000.0f)), c0, juce::Justification::topLeft);
+
+        auto c1 = row.removeFromLeft (colW[1]).reduced (6, 4);
+        g.setColour (ui::text); g.setFont (ui::font (11.5f, true));
+        g.drawText (juce::String::fromUTF8 (kZones[z].hint), c1.removeFromTop (16), juce::Justification::centredLeft);
+        g.setColour (ui::textDim); g.setFont (ui::font (10.5f));
+        g.drawFittedText (juce::String::fromUTF8 (kZones[z].sources), c1, juce::Justification::topLeft, 2, 0.9f);
+
+        auto c2 = row.removeFromLeft (colW[2]).reduced (6, 4);
+        g.setColour (ui::text.withAlpha (0.9f)); g.setFont (ui::font (11.0f));
+        g.drawFittedText (juce::String::fromUTF8 (kZones[z].instruments), c2, juce::Justification::centredLeft, 3, 0.9f);
+
+        auto c3 = row.reduced (6, 4);
+        g.setColour (col.interpolatedWith (ui::text, 0.45f)); g.setFont (ui::font (11.0f));
+        g.drawFittedText (juce::String::fromUTF8 (kZones[z].fix), c3, juce::Justification::centredLeft, 3, 0.9f);
+    }
 }

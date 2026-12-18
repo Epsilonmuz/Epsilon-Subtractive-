@@ -25,3 +25,14 @@ hr{{border:none;border-top:1px solid var(--hair);margin:30px 0}}
 </style></head><body><main>{body}</main></body></html>"""
 (root / "docs" / "manual.html").write_text(html)
 print("wrote docs/manual.html")
+
+# Stand-alone copy for the download packages: pictures embedded, opens offline with a double-click
+import base64, sys
+out = sys.argv[1] if len(sys.argv) > 1 else None
+if out:
+    def embed(m):
+        f = root / "docs" / m.group(1)
+        return 'src="data:image/png;base64,' + base64.b64encode(f.read_bytes()).decode() + '"'
+    solo = re.sub(r'src="(img/[^"]+\.png)"', embed, html)
+    pathlib.Path(out).write_text(solo)
+    print("wrote", out)

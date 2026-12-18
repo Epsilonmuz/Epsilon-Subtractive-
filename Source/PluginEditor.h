@@ -103,12 +103,14 @@ private:
     float zoneHeat[subtractive::kNumZones] {};
     int   zonePeakCol[subtractive::kNumZones] {};
 
-    juce::Image waterfall;
+    juce::Image waterfall;          // drawn at the plot's own size: no rescaling each frame (light on Intel Macs)
+    std::vector<float> xToCol;      // plot x -> fractional heat column
     juce::Rectangle<float> plot, strip;
     juce::Path curve, cutFill;
     std::atomic<bool> curveDirty { true };
     subtractive::Params shown;
 
+    float live[subtractive::kNumBands] {};
     int dragBand = -1, hoverBand = -1, hoverZone = -1;
     juce::Point<float> hoverPos { -1, -1 };
     bool hasSignal = false;
@@ -131,12 +133,13 @@ private:
     void timerCallback() override;
     EpsilonSubtractiveProcessor& proc;
     int band;
-    Knob cut, freq, q;
+    Knob cut, freq, q, thr;
     PowerButton power;
+    juce::TextButton dynBtn { "DYNAMIC" }, listenBtn { "LISTEN" };
     using SA = juce::AudioProcessorValueTreeState::SliderAttachment;
     using BA = juce::AudioProcessorValueTreeState::ButtonAttachment;
-    std::unique_ptr<SA> aCut, aFreq, aQ;
-    std::unique_ptr<BA> aOn;
+    std::unique_ptr<SA> aCut, aFreq, aQ, aThr;
+    std::unique_ptr<BA> aOn, aDyn;
     juce::String lastName;
 };
 
@@ -160,6 +163,15 @@ private:
 };
 
 //==============================================================================
+// Help: what every sound property sounds like, what causes it, which instruments live there, how to fix it
+class HelpOverlay : public juce::Component
+{
+public:
+    void paint (juce::Graphics&) override;
+    void mouseDown (const juce::MouseEvent&) override { setVisible (false); }
+};
+
+//==============================================================================
 class EpsilonSubtractiveEditor : public juce::AudioProcessorEditor
 {
 public:
@@ -169,7 +181,7 @@ public:
     void paintContent (juce::Graphics&);
     void resized() override;
 
-    static constexpr int kW = 1120, kH = 700;
+    static constexpr int kW = 1120, kH = 780;
 
 private:
     void selectBand (int);
@@ -179,11 +191,12 @@ private:
 
     EpsilonSubtractiveProcessor& proc;
     SubtractiveLookAndFeel lnf;
-    Content content;   // laid out at 1120x700, scaled as a whole when the window is resized
+    Content content;   // laid out at 1120x780, scaled as a whole when the window is resized
     HeatDisplay display;
     juce::OwnedArray<BandCard> bands;
     FilterCard lowCut, highCut;
-    juce::TextButton findBtn { "FIND HOT SPOTS" }, modeBtn { "HEAT MAP: FULL" }, resetBtn { "RESET" };
+    juce::TextButton findBtn { "FIND HOT SPOTS" }, modeBtn { "HEAT MAP: FULL" }, resetBtn { "RESET" }, helpBtn { "?" };
+    HelpOverlay help;
     Knob output;
     std::unique_ptr<juce::AudioProcessorValueTreeState::SliderAttachment> aOut;
     juce::ComponentBoundsConstrainer constrainer;

@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>EPSILON Subtractive — Web Lab</title>
+<meta name="claude:search" content="An interactive browser test lab for a subtractive EQ audio plugin. Play a demo loop or load a song, watch a colour heat map show ringing frequencies, and drag cut-only EQ bands named by sound property such as mud, boxy, harsh and sibilance. Dark graphite studio interface with machined knobs and coloured zone strip; works like a parametric EQ with a spectrogram.">
 <meta name="theme-color" content="#14161c">
 <style>
 :root{
@@ -53,8 +54,29 @@ header{display:flex;align-items:center;gap:18px;flex-wrap:wrap}
 .val{text-align:center;font-weight:700;font-size:13px;margin-top:2px}
 .small{display:flex;justify-content:space-around;margin-top:8px}
 .small div{text-align:center}
-.small label{display:block;color:var(--dim);font-size:9.5px;font-weight:700;letter-spacing:.08em;margin-top:1px}
+.small label{display:block;color:var(--dim);font-size:9px;font-weight:700;letter-spacing:.04em;margin-top:1px;white-space:nowrap}
 .slope{display:block;margin:12px auto 0;padding:6px 14px;font-size:11px}
+.mini{display:flex;gap:4px;margin-top:10px}
+.mini button{flex:1;padding:5px 0;border-radius:999px;border:1px solid #3a3f4c;background:var(--panelHi);font-size:9.5px;font-weight:800;letter-spacing:.04em;cursor:pointer}
+#help{position:fixed;inset:0;background:rgba(14,15,20,.97);z-index:10;overflow:auto;display:none;padding:22px 16px 40px}
+#help.open{display:block}
+#help .in{max-width:1160px;margin:0 auto}
+#help h2{margin:2px 0 4px;font-weight:400;font-size:24px}
+#help .k{color:var(--champ);font-size:11px;font-weight:800;letter-spacing:.3em}
+#help p.lead{color:var(--dim);font-size:13px;margin:0 0 14px}
+.hz{display:grid;grid-template-columns:150px 1.1fr 1.1fr 1fr;gap:12px;padding:12px 14px;border-radius:10px;margin-bottom:6px;border-left:4px solid}
+.hz b{display:block;font-size:15px;letter-spacing:.06em}
+.hz small{color:var(--dim);font-size:11.5px}
+.hz .t{font-size:12.5px;font-weight:700;margin-bottom:3px}
+.hz .d{color:var(--dim);font-size:12px}
+.hz .i{font-size:12.5px}
+.hz label{display:none;color:var(--champ);font-size:9.5px;font-weight:800;letter-spacing:.12em;margin-bottom:2px}
+.hzh{display:grid;grid-template-columns:150px 1.1fr 1.1fr 1fr;gap:12px;padding:0 14px 6px 18px;color:var(--champ);font-size:10.5px;font-weight:800;letter-spacing:.12em}
+.feat{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:16px 0 6px}
+.feat div{background:var(--panel);border:1px solid var(--hair);border-radius:10px;padding:10px 12px;font-size:12.5px;color:var(--dim)}
+.feat b{display:block;color:var(--text);font-size:12px;letter-spacing:.08em;margin-bottom:3px}
+#closeHelp{position:sticky;top:0;float:right}
+@media (max-width:760px){.hz{grid-template-columns:1fr}.hz label{display:block}.hzh{display:none}.feat{grid-template-columns:1fr 1fr}}
 footer{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;color:#6c7180;font-size:11px;margin-top:12px}
 footer a{color:var(--champ)}
 .hint{margin-top:6px;color:var(--dim);font-size:11.5px}
@@ -73,6 +95,19 @@ footer a{color:var(--champ)}
 </style>
 </head>
 <body>
+<div id="help"><div class="in">
+  <button class="pill on" id="closeHelp">CLOSE</button>
+  <div class="k">HELP</div><h2>The 10 sound properties</h2>
+  <p class="lead">Brighter heat = that frequency rings out more, weighted by how harsh the ear finds it (HARSH, NASAL and SIBILANCE glow brightest).</p>
+  <div class="feat">
+    <div><b>FIND HOT SPOTS</b>Places up to 3 gentle cuts on the hottest zones. Press again to go deeper.</div>
+    <div><b>LISTEN</b>The frequency isolator: solo just the slice a band is working on, so you hear exactly what you'd cut.</div>
+    <div><b>DYNAMIC</b>Dynamic EQ: the cut only happens when that band gets louder than THRESH (full cut 6 dB above it).</div>
+    <div><b>HEAT MAP</b>Full = waterfall, Light = no waterfall, Off = no analysis. Sound is the same in all modes.</div>
+  </div>
+  <div class="hzh"><span>PROPERTY</span><span>SOUNDS LIKE / CAUSED BY</span><span>INSTRUMENTS &amp; SYNTHS THAT LIVE HERE</span><span>HOW TO FIX IT</span></div>
+  <div id="hzList"></div>
+</div></div>
 <div class="wrap">
   <header>
     <div class="brand">
@@ -86,6 +121,7 @@ footer a{color:var(--champ)}
       <button class="pill" id="mode">HEAT MAP: FULL</button>
       <button class="pill bypass" id="bypass" title="Hear the original (A/B)">BYPASS</button>
       <button class="pill" id="reset">RESET</button>
+      <button class="pill" id="helpBtn" title="What every sound property means">? HELP</button>
     </div>
   </header>
 
@@ -107,25 +143,14 @@ footer a{color:var(--champ)}
   </div>
   <div class="zones" id="zones"></div>
   <div class="cards" id="cards"></div>
-  <div class="hint">Drag a node on the graph · mouse wheel or two-finger pinch on a node = width · double-tap a node to reset it, double-tap empty space to add a cut · tap a glowing name to sculpt it</div>
+  <div class="hint">Drag a node on the graph · mouse wheel or two-finger pinch on a node = width · double-tap a node to reset it, double-tap empty space to add a cut · tap a glowing name to sculpt it · LISTEN isolates a band · DYNAMIC cuts only when it gets loud · ? HELP explains every sound property</div>
   <footer><span>EPSILON Subtractive Web Lab — same DSP maths and heat-map logic as the plugin. <a href="https://github.com/Epsilonmuz/Epsilon-Subtractive-">Repo & manual</a></span><span>Infinitely curious.</span></footer>
 </div>
 
 <script>
 "use strict";
 // ---------------------------------------------------------------- shared tables (mirror Source/SubtractiveZones.h)
-const ZONES=[
- ["RUMBLE","Sub-sonic rumble, mic stand thumps, HVAC",20,60,"#6f5bd6"],
- ["BOOM","Boomy low end that swamps the kick and 808",60,150,"#4f7cf0"],
- ["MUD","Muddy, cloudy, blankets the mix",150,350,"#2fa7e0"],
- ["BOXY","Boxy, cardboard, small-room sound",350,700,"#26c2a4"],
- ["HONK","Honky, nasal-horn, telephone mid",700,1500,"#6ccf5a"],
- ["NASAL","Nasal, pinched, congested",1500,2500,"#c8d43c"],
- ["HARSH","Harsh, piercing, ear-fatigue",2500,5000,"#f2a531"],
- ["SIBILANCE","Sibilance — sharp S, T and SH sounds",5000,9000,"#f26a3d"],
- ["FIZZ","Fizz, brittle cymbals, digital grit",9000,14000,"#eb4f7a"],
- ["HISS","Hiss and noise above the air band",14000,22000,"#c75ce0"],
-].map(z=>({name:z[0],hint:z[1],lo:z[2],hi:z[3],col:z[4]}));
+const ZONES=[{"name": "RUMBLE", "hint": "Sub-sonic rumble, mic stand thumps, HVAC", "lo": 20.0, "hi": 60.0, "col": "#6f5bd6", "sources": "Mic stands, footsteps, air conditioning, handling noise, wind, sub-heavy reverb tails.", "fix": "Turn on LOW CUT at 30-80 Hz (24 dB/oct) on everything that is not kick, bass or 808.", "instruments": "808 sub tail, sub bass, kick sub-thump, synth sub oscillators, pipe organ pedals, low drones and risers.", "ew": 0.55}, {"name": "BOOM", "hint": "Boomy low end that swamps the kick and 808", "lo": 60.0, "hi": 150.0, "col": "#4f7cf0", "sources": "Proximity effect (singing close to the mic), acoustic guitar bodies, room modes, two low-end sounds stacked.", "fix": "Cut 2-4 dB with WIDTH 1.5-3 on the sound that does not own the low end. Try DYNAMIC so it only ducks on the boomy notes.", "instruments": "Kick body, 808 and bass fundamentals, bass guitar, low toms, cello and piano low notes, analog bass synths (Moog, TB-style).", "ew": 0.7}, {"name": "MUD", "hint": "Muddy, cloudy, blankets the mix", "lo": 150.0, "hi": 350.0, "col": "#2fa7e0", "sources": "Pianos, guitars, pads and vocals all piling up around 200-300 Hz; untreated rooms.", "fix": "Cut 2-4 dB on the supporting parts (pads, guitars, backing vocals), WIDTH 1-2. Keep it on the lead.", "instruments": "Snare body, toms, piano left hand, acoustic and electric guitar body, male vocal chest, warm pads, Rhodes, strings.", "ew": 0.8}, {"name": "BOXY", "hint": "Boxy, cardboard, small-room sound", "lo": 350.0, "hi": 700.0, "col": "#26c2a4", "sources": "Small rooms, close-miked drums, cheap mics, snare and tom shells.", "fix": "Narrow cut (WIDTH 3-5) of 2-5 dB on the hottest point. Sweep with LISTEN to find it.", "instruments": "Snare and tom shells, kick beater 'cardboard', acoustic guitar, vocals (room tone), trombone, saw-wave leads.", "ew": 0.9}, {"name": "HONK", "hint": "Honky, nasal-horn, telephone mid", "lo": 700.0, "hi": 1500.0, "col": "#6ccf5a", "sources": "Vocals through budget mics, distorted guitars, horns, over-compressed mids.", "fix": "Cut 2-4 dB, WIDTH 2-3. The track will sound more expensive, not quieter.", "instruments": "Vocal fundamentals and nasal tone, electric guitar mids, horns and brass, piano mids, square/saw synth leads, vocal chops.", "ew": 1.0}, {"name": "NASAL", "hint": "Nasal, pinched, congested", "lo": 1500.0, "hi": 2500.0, "col": "#c8d43c", "sources": "Some voices, violins, crunchy synths, phone-like recordings.", "fix": "Narrow cut (WIDTH 4-6) of 2-4 dB. DYNAMIC works well on voices that only get nasal on some words.", "instruments": "Vocal clarity and nasal edge, violin, trumpet, guitar pick attack, kick click, plucks and bell synths, accordion.", "ew": 1.2}, {"name": "HARSH", "hint": "Harsh, piercing, ear-fatigue", "lo": 2500.0, "hi": 5000.0, "col": "#f2a531", "sources": "Bright vocals, distorted guitars, snare crack, hi-hats, cheap reverbs. The ear is most sensitive here.", "fix": "Find the single ringing note with LISTEN, then cut 3-6 dB at WIDTH 5-10. Use DYNAMIC if it only hurts when loud.", "instruments": "Vocal presence, snare crack, distorted guitars, hi-hats, brass bite, supersaw leads, FM and bell synths, piano hammer.", "ew": 1.45}, {"name": "SIBILANCE", "hint": "Sibilance - sharp S, T and SH sounds", "lo": 5000.0, "hi": 9000.0, "col": "#f26a3d", "sources": "Vocals (especially after compression), cymbals, bright mics.", "fix": "DYNAMIC band at the hottest S frequency, WIDTH 4-6, CUT -6 to -9 dB, THRESHOLD so it only moves on the S sounds: a de-esser.", "instruments": "Vocal S/T/SH, hi-hats, shakers, cymbals, tambourine, acoustic guitar strings, bright plucks and arps.", "ew": 1.3}, {"name": "FIZZ", "hint": "Fizz, brittle cymbals, digital grit", "lo": 9000.0, "hi": 14000.0, "col": "#eb4f7a", "sources": "Cheap converters, over-saturated synths, MP3-like artefacts, cymbals.", "fix": "Gentle cut 2-3 dB at WIDTH 1-2, or HIGH CUT at 12-14 kHz (12 dB/oct) on background parts.", "instruments": "Cymbals and ride, hi-hat sizzle, string bow noise, distorted synth harmonics, vinyl crackle, bitcrushed sounds.", "ew": 1.0}, {"name": "HISS", "hint": "Hiss and noise above the air band", "lo": 14000.0, "hi": 22000.0, "col": "#c75ce0", "sources": "Tape, noisy preamps, old samples, amp noise.", "fix": "HIGH CUT at 14-16 kHz (12 or 24 dB/oct). On a lead vocal, leave the air and cut only the hiss.", "instruments": "Vocal air and breath, cymbal shimmer, reverb tails, tape and preamp noise, noise-layer synths, risers' top end.", "ew": 0.8}]; // generated by tools/sync_zones.py from Source/SubtractiveZones.h
 const zoneIndex=hz=>{for(let i=0;i<ZONES.length;i++)if(hz<ZONES[i].hi)return i;return ZONES.length-1};
 const zoneFor=hz=>ZONES[zoneIndex(hz)];
 const MINHZ=20,MAXHZ=20000;
@@ -139,7 +164,8 @@ const rgba=(hex,a)=>{const n=parseInt(hex.slice(1),16);return `rgba(${n>>16},${(
 
 // ---------------------------------------------------------------- params (mirror the plugin's)
 const DEF_HZ=[90,250,500,1000,3500,7000], DEF_Q=[1.4,1.8,2,2,2.5,3];
-const P={bands:DEF_HZ.map((f,i)=>({on:true,freq:f,cut:0,q:DEF_Q[i]})),lc:{on:false,hz:30,slope:1},hc:{on:false,hz:18000,slope:1},bypass:false};
+const P={bands:DEF_HZ.map((f,i)=>({on:true,freq:f,cut:0,q:DEF_Q[i],dyn:false,thr:-30})),lc:{on:false,hz:30,slope:1},hc:{on:false,hz:18000,slope:1},bypass:false,listen:-1};
+const live=new Float32Array(6); // what each band is cutting right now (dynamic bands move)
 const MAXCUT=-24;
 
 // ---------------------------------------------------------------- RBJ maths for the curve (identical to SubtractiveEngine.h)
@@ -152,13 +178,13 @@ function magDb(k,sr,f){const w=2*Math.PI*f/sr,c1=Math.cos(w),s1=Math.sin(w),c2=M
   return 10*Math.log10(Math.max(1e-30,(nr*nr+ni*ni)/Math.max(1e-30,dr*dr+di*di)))}
 const sections=s=>s===0?1:s===1?2:4, bq=(n,i)=>1/(2*Math.cos(Math.PI*(2*i+1)/(4*n)));
 function responseDb(f,sr){let d=0;
-  for(const b of P.bands)if(b.on&&b.cut<-.01)d+=magDb(peak(sr,b.freq,b.q,b.cut),sr,f);
+  P.bands.forEach((b,i)=>{const cut=b.on?(b.dyn?live[i]:b.cut):0;if(cut<-.01)d+=magDb(peak(sr,b.freq,b.q,cut),sr,f)});
   if(P.lc.on){const n=sections(P.lc.slope);for(let i=0;i<n;i++)d+=magDb(pass(sr,P.lc.hz,bq(n,i),true),sr,f)}
   if(P.hc.on){const n=sections(P.hc.slope);for(let i=0;i<n;i++)d+=magDb(pass(sr,P.hc.hz,bq(n,i),false),sr,f)}
   return d}
 
 // ---------------------------------------------------------------- audio graph
-let ctx=null,src=null,srcGain,bandNodes=[],lcNodes=[],hcNodes=[],inNode,outNode,analyser,dryGain,wetGain,playing=false,demoKind="beat",fileBuf=null,micStream=null;
+let ctx=null,src=null,srcGain,bandNodes=[],lcNodes=[],hcNodes=[],inNode,outNode,analyser,preAnalyser,listenBP,listenGain,dryGain,wetGain,playing=false,demoKind="beat",fileBuf=null,micStream=null;
 const SR=()=>ctx?ctx.sampleRate:48000;
 function ensureCtx(){
   if(ctx)return;
@@ -171,6 +197,11 @@ function ensureCtx(){
   for(let i=0;i<6;i++){const f=ctx.createBiquadFilter();f.type="peaking";bandNodes.push(f);node.connect(f);node=f}
   for(let i=0;i<4;i++){const f=ctx.createBiquadFilter();f.type="lowpass";hcNodes.push(f);node.connect(f);node=f}
   node.connect(wetGain); inNode.connect(dryGain);
+  // LISTEN: band-passed raw input (the slice a band works on) crossfaded in place of the EQ
+  listenBP=ctx.createBiquadFilter();listenBP.type="bandpass";listenGain=ctx.createGain();listenGain.gain.value=0;
+  inNode.connect(listenBP);listenBP.connect(listenGain);listenGain.connect(outNode);
+  // DYNAMIC: detector looks at the incoming sound
+  preAnalyser=ctx.createAnalyser();preAnalyser.fftSize=2048;preAnalyser.smoothingTimeConstant=0;preAnalyser.minDecibels=-140;inNode.connect(preAnalyser);
   wetGain.connect(outNode); dryGain.connect(outNode); outNode.connect(analyser); analyser.connect(ctx.destination);
   applyParams(true);
 }
@@ -178,14 +209,17 @@ function applyParams(now){
   if(!ctx)return;
   const t=ctx.currentTime, tc=now?0.0001:0.02;
   const set=(p,v)=>p.setTargetAtTime(v,t,tc);
-  P.bands.forEach((b,i)=>{const n=bandNodes[i];set(n.frequency,b.freq);set(n.Q,b.q);set(n.gain,b.on?b.cut:0)});
+  P.bands.forEach((b,i)=>{const n=bandNodes[i];set(n.frequency,b.freq);set(n.Q,b.q);if(!b.dyn){live[i]=b.on?b.cut:0;set(n.gain,live[i])}});
+  const L=P.listen;
+  if(L>=0){set(listenBP.frequency,P.bands[L].freq);set(listenBP.Q,Math.max(.5,P.bands[L].q))}
   // Butterworth cascades; unused sections become transparent (very low HP / very high LP, Q=0.707 is flat enough at the extremes)
   const cfg=(nodes,on,hz,slope,isHi)=>{const n=sections(slope);nodes.forEach((f,i)=>{
     const use=on&&i<n; set(f.frequency,use?hz:(isHi?1:SR()/2*0.999)); set(f.Q,use?20*Math.log10(bq(n,i)):-3.01)})};
   // WebAudio HP/LP Q is in dB; Butterworth section Q expressed in dB. Unused: Q -3 dB, corner at the edge.
   cfg(lcNodes,P.lc.on,P.lc.hz,P.lc.slope,true);
   cfg(hcNodes,P.hc.on,P.hc.hz,P.hc.slope,false);
-  set(wetGain.gain,P.bypass?0:1); set(dryGain.gain,P.bypass?1:0);
+  const lis=P.listen>=0;
+  set(wetGain.gain,(P.bypass||lis)?0:1); set(dryGain.gain,(P.bypass&&!lis)?1:0); set(listenGain.gain,lis?1:0);
 }
 
 // demo material generated in the browser (no downloads)
@@ -233,8 +267,31 @@ async function startMic(){
   }catch(e){alert("Microphone not available: "+e.message)}
 }
 
+// ---------------------------------------------------------------- dynamic EQ detector (control-rate, from the incoming spectrum)
+let preMags=null;const env=new Float32Array(6).fill(-120);
+function dynamics(){
+  if(!preAnalyser||!P.bands.some(b=>b.dyn))return;
+  if(!preMags)preMags=new Float32Array(preAnalyser.frequencyBinCount);
+  preAnalyser.getFloatFrequencyData(preMags);
+  const N=preAnalyser.fftSize,sr=SR(),t=ctx.currentTime;
+  P.bands.forEach((b,i)=>{
+    if(!b.dyn)return;
+    if(!b.on||!playing){live[i]=0;bandNodes[i].gain.setTargetAtTime(0,t,.02);return}
+    let pw=0;const bp=[(1/(2*b.q))/(1+1/(2*b.q)),0,0,0,0];
+    for(let k=1;k<preMags.length;k++){const f=k*sr/N;const x=Math.log(f/b.freq)*Math.max(.7,b.q)*1.4;const w=1/(1+x*x);if(w<.02)continue;pw+=Math.pow(10,preMags[k]/10)*w}
+    const lvl=10*Math.log10(pw+1e-12)+6;
+    env[i]+=(lvl>env[i]?.6:.12)*(lvl-env[i]);
+    const depth=clamp((env[i]-b.thr)/6,0,1);
+    live[i]=b.cut*depth;bandNodes[i].gain.setTargetAtTime(live[i],t,.012);
+  });
+}
+
 // ---------------------------------------------------------------- heat analyser (mirror of HeatAnalyzer)
 const COLS=240, colHz=c=>20*Math.pow(1000,(c+.5)/COLS);
+// ear weighting: same bump glows brighter where the ear finds it harsher (mirror of HeatAnalyzer::earWeight)
+function earWeight(hz){let px=0,pw=ZONES[0].ew;for(let z=0;z<ZONES.length;z++){const x=Math.log(Math.sqrt(ZONES[z].lo*Math.min(ZONES[z].hi,20000))),lx=Math.log(hz);
+  if(lx<=x)return z===0?ZONES[0].ew:pw+(ZONES[z].ew-pw)*(lx-px)/(x-px);px=x;pw=ZONES[z].ew}return pw}
+const earW=Float32Array.from({length:240},(_,c)=>earWeight(colHz(c)));
 const H={level:new Float32Array(COLS).fill(-100),heat:new Float32Array(COLS),excess:new Float32Array(COLS)};
 const zoneHeat=new Float32Array(ZONES.length), zonePeak=new Int16Array(ZONES.length).fill(-1);
 let mags=null,hasSignal=false,mode="full";
@@ -254,7 +311,7 @@ function analyse(){
   for(let c=0;c<COLS;c++){const k=raw[c]>H.level[c]?.55:.12;H.level[c]+=k*(raw[c]-H.level[c])}
   const w=14;
   for(let c=0;c<COLS;c++){let s=0,n=0;for(let j=Math.max(0,c-w);j<=Math.min(COLS-1,c+w);j++){s+=H.level[j];n++}
-    const ex=H.level[c]-s/n;H.excess[c]=ex;const aud=clamp((H.level[c]+72)/24,0,1);const h=clamp((ex-1.5)/9,0,1)*aud;
+    const ex=H.level[c]-s/n;H.excess[c]=ex;const aud=clamp((H.level[c]+72)/24,0,1);const h=clamp((ex-1.5)/9*earW[c],0,1)*aud;
     H.heat[c]+=(h>H.heat[c]?.35:.06)*(h-H.heat[c])}
   ZONES.forEach((z,i)=>{let best=0,bc=-1;for(let c=0;c<COLS;c++){const hz=colHz(c);if(hz>=z.lo&&hz<z.hi&&H.heat[c]>best){best=H.heat[c];bc=c}}
     zoneHeat[i]+=.25*(best-zoneHeat[i]);zonePeak[i]=bc});
@@ -308,18 +365,24 @@ function draw(){
   // nodes
   P.bands.forEach((b,i)=>{
     const x=X(b.freq),y=Y(b.cut),z=zoneFor(b.freq),active=b.on&&b.cut<-.05,hot=i===drag||i===sel||(hover&&hover.band===i),r=hot?11:9;
+    if(active&&b.dyn){const y0=Y(0);g.fillStyle=rgba(z.col,.18);g.fillRect(x-3,y0,6,y-y0);g.fillStyle=z.col;g.fillRect(x-3,y0,6,Y(live[i])-y0);
+      g.strokeStyle=z.col;g.lineWidth=1;g.beginPath();g.arc(x,y,r+5,0,7);g.stroke()}
     if(active){g.fillStyle=rgba(z.col,.25);g.beginPath();g.arc(x,y,r*2,0,7);g.fill()}
     g.fillStyle=b.on?z.col:"rgba(141,146,160,.6)";g.beginPath();g.arc(x,y,r,0,7);g.fill();
     g.strokeStyle=`rgba(255,255,255,${hot?1:.75})`;g.lineWidth=hot?2:1.2;g.stroke();
     g.fillStyle="#14161c";g.font="bold 11px -apple-system,Segoe UI,sans-serif";g.textBaseline="middle";g.fillText(i+1,x,y+.5);g.textBaseline="alphabetic";
     // label
-    g.font="800 12.5px -apple-system,Segoe UI,sans-serif";const tw=Math.max(64,g.measureText(z.name).width+16);
+    g.font="800 12.5px -apple-system,Segoe UI,sans-serif";const tw=Math.max(b.dyn&&active?112:64,g.measureText(z.name).width+16);
     let ly=y-r-38; if(ly<2)ly=y+r+6; const lx=clamp(x,tw/2+2,W-tw/2-2);
     g.fillStyle="rgba(20,22,28,.78)";roundRect(lx-tw/2,ly,tw,34,7);g.fill();
     g.fillStyle=b.on?z.col:"#8d92a0";g.fillText(z.name,lx,ly+14);
     g.fillStyle=`rgba(236,234,228,${b.on?.85:.4})`;g.font="11px -apple-system,Segoe UI,sans-serif";
-    g.fillText(active?b.cut.toFixed(1)+" dB":hzText(b.freq),lx,ly+28);
+    g.fillText(!active?hzText(b.freq):b.dyn?`DYN ${live[i].toFixed(1)} / ${b.cut.toFixed(0)} dB`:b.cut.toFixed(1)+" dB",lx,ly+28);
   });
+  if(P.listen>=0){const b=P.bands[P.listen],sp=Math.pow(2,.7/Math.max(.5,b.q)),xa=X(b.freq/sp),xb=X(b.freq*sp),z=zoneFor(b.freq);
+    g.fillStyle="rgba(0,0,0,.55)";g.fillRect(0,0,xa,Hh);g.fillRect(xb,0,W-xb,Hh);g.fillStyle=z.col;g.fillRect(xa,0,1,Hh);g.fillRect(xb,0,1,Hh);
+    const tx=clamp((xa+xb)/2,120,W-120);roundRect(tx-115,9,230,26,13);g.fill();g.fillStyle="#14161c";g.font="800 12px -apple-system,Segoe UI,sans-serif";g.textBaseline="middle";
+    g.fillText(`LISTENING · ${z.name}  ${hzText(b.freq)}`,tx,22.5);g.textBaseline="alphabetic"}
   $("#empty").style.display=(mode!=="off"&&!hasSignal)?"block":"none";
 }
 function roundRect(x,y,w,h,r){g.beginPath();g.moveTo(x+r,y);g.arcTo(x+w,y,x+w,y+h,r);g.arcTo(x+w,y+h,x,y+h,r);g.arcTo(x,y+h,x,y,r);g.arcTo(x,y,x+w,y,r);g.closePath()}
@@ -368,13 +431,19 @@ function buildCards(){
     const c=document.createElement("div");c.className="card";
     c.innerHTML=`<div class="wash"></div><div class="hd"><span class="dot"></span><span class="nm"></span><button class="pwr" title="Band on/off">${POWER}</button></div><div class="sub"></div>`;
     const big=makeKnob(78,()=>b.cut,v=>b.cut=clamp(v,MAXCUT,0),...cutN,0,true);
-    const fk=makeKnob(44,()=>b.freq,v=>b.freq=v,...logN(20,20000),DEF_HZ[i]);
-    const qk=makeKnob(44,()=>b.q,v=>b.q=v,...qN,DEF_Q[i]);
+    const fk=makeKnob(40,()=>b.freq,v=>b.freq=v,...logN(20,20000),DEF_HZ[i]);
+    const qk=makeKnob(40,()=>b.q,v=>b.q=v,...qN,DEF_Q[i]);
+    const tk=makeKnob(40,()=>b.thr,v=>b.thr=v,v=>(v+60)/60,n=>-60+60*n,-30);
     c.appendChild(big.el);const val=document.createElement("div");val.className="val";c.appendChild(val);
     const sm=document.createElement("div");sm.className="small";
     const w1=document.createElement("div");w1.appendChild(fk.el);w1.insertAdjacentHTML("beforeend","<label>FREQ</label>");
     const w2=document.createElement("div");w2.appendChild(qk.el);const ql=document.createElement("label");w2.appendChild(ql);
-    sm.append(w1,w2);c.appendChild(sm);
+    const w3=document.createElement("div");w3.appendChild(tk.el);const tl=document.createElement("label");w3.appendChild(tl);
+    sm.append(w1,w2,w3);c.appendChild(sm);
+    const mini=document.createElement("div");mini.className="mini";mini.innerHTML=`<button title="Isolate: hear only this band's slice">LISTEN</button><button title="Dynamic EQ: cut only when it gets louder than THRESH">DYNAMIC</button>`;c.appendChild(mini);
+    const [lb,db]=mini.querySelectorAll("button");
+    lb.onclick=e=>{e.stopPropagation();P.listen=P.listen===i?-1:i;if(!playing&&P.listen>=0)startSource();changed()};
+    db.onclick=e=>{e.stopPropagation();b.dyn=!b.dyn;if(!b.dyn)env[i]=-120;changed()};
     c.querySelector(".pwr").onclick=e=>{e.stopPropagation();b.on=!b.on;changed()};
     c.addEventListener("pointerdown",()=>select(i));
     host.appendChild(c);
@@ -384,8 +453,10 @@ function buildCards(){
       c.querySelector(".wash").style.background=`linear-gradient(${rgba(z.col,.18)},transparent)`;c.querySelector(".wash").style.opacity=act?1:0;
       c.style.borderColor=sel===i?z.col:"";c.classList.toggle("sel",sel===i);
       const p=c.querySelector(".pwr");p.style.color=b.on?z.col:"#8d92a0";p.style.background=b.on?rgba(z.col,.22):"";
-      val.textContent=act?b.cut.toFixed(1)+" dB":"0 dB";val.style.color=b.on?"#eceae4":"#8d92a0";ql.textContent="WIDTH "+b.q.toFixed(1);
-      big.upd(z.col,b.on);fk.upd(z.col,b.on);qk.upd(z.col,b.on)}});
+      val.textContent=!act?"0 dB":b.dyn?`${live[i].toFixed(1)} / ${b.cut.toFixed(0)} dB`:b.cut.toFixed(1)+" dB";val.style.color=b.on?"#eceae4":"#8d92a0";ql.textContent="WIDTH";
+      tl.textContent="THRESH";tl.style.opacity=b.dyn?1:.45;
+      for(const [btn,onv] of [[lb,P.listen===i],[db,b.dyn]]){btn.style.background=onv?z.col:"";btn.style.color=onv?"#14161c":"";btn.style.borderColor=onv?z.col:""}
+      big.upd(z.col,b.on);fk.upd(z.col,b.on);qk.upd(z.col,b.on);tk.upd(z.col,b.on&&b.dyn)}});
   });
   host.appendChild(filterCard("hc"));
 }
@@ -458,10 +529,17 @@ function addAt(x,y){const hz=HZ(x);let pick=-1,bd=1e9;P.bands.forEach((b,i)=>{co
 
 // ---------------------------------------------------------------- buttons
 $("#find").onclick=findHotSpots;
+$("#hzList").innerHTML=ZONES.map(z=>`<div class="hz" style="border-color:${z.col};background:${rgba(z.col,.08)}">
+  <div><b style="color:${z.col}">${z.name}</b><small>${hzText(z.lo)} – ${hzText(Math.min(z.hi,20000))}</small></div>
+  <div><label>SOUNDS LIKE / CAUSED BY</label><div class="t">${z.hint}</div><div class="d">${z.sources}</div></div>
+  <div class="i"><label>INSTRUMENTS &amp; SYNTHS</label>${z.instruments}</div>
+  <div class="i" style="color:${z.col}"><label>HOW TO FIX IT</label>${z.fix}</div></div>`).join("");
+$("#helpBtn").onclick=()=>$("#help").classList.add("open");
+$("#closeHelp").onclick=()=>$("#help").classList.remove("open");
 $("#mode").onclick=()=>{mode=mode==="full"?"light":mode==="light"?"off":"full";$("#mode").textContent="HEAT MAP: "+mode.toUpperCase();
   if(mode==="off"){H.heat.fill(0);wg.fillStyle="#0c0e16";wg.fillRect(0,0,COLS,132)}};
 $("#bypass").onclick=()=>{P.bypass=!P.bypass;$("#bypass").classList.toggle("on",P.bypass);$("#bypass").textContent=P.bypass?"BYPASSED":"BYPASS";applyParams()};
-$("#reset").onclick=()=>{P.bands.forEach((b,i)=>Object.assign(b,{on:true,freq:DEF_HZ[i],cut:0,q:DEF_Q[i]}));Object.assign(P.lc,{on:false,hz:30,slope:1});Object.assign(P.hc,{on:false,hz:18000,slope:1});changed()};
+$("#reset").onclick=()=>{P.listen=-1;P.bands.forEach((b,i)=>Object.assign(b,{on:true,freq:DEF_HZ[i],cut:0,q:DEF_Q[i],dyn:false,thr:-30}));Object.assign(P.lc,{on:false,hz:30,slope:1});Object.assign(P.hc,{on:false,hz:18000,slope:1});changed()};
 $("#play").onclick=()=>{if(playing)stopSource();else startSource()};
 document.querySelectorAll("[data-demo]").forEach(b=>b.onclick=()=>{demoKind=b.dataset.demo;document.querySelectorAll("[data-demo],#fileBtn,#mic").forEach(x=>x.classList.remove("on"));b.classList.add("on");startSource()});
 $("#fileBtn").onclick=()=>$("#file").click();
@@ -478,6 +556,8 @@ let frame=0;
 function loop(){
   frame++;
   if(mode!=="off"&&playing&&(mode==="full"||frame%2===0)){analyse();if(mode==="full")pushRow()}
+  if(playing)dynamics();
+  if(frame%4===0&&P.bands.some(b=>b.dyn))cards.forEach(c=>c.upd());
   if(!playing)hasSignal=false;
   draw();if(frame%3===0)paintZones();
   requestAnimationFrame(loop);
