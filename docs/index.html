@@ -1,0 +1,489 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>EPSILON Subtractive — Web Lab</title>
+<meta name="theme-color" content="#14161c">
+<style>
+:root{
+  --bg:#14161c; --panel:#1c1f27; --panelHi:#252935; --hair:#2e3340; --text:#eceae4; --dim:#8d92a0; --champ:#d8c08c;
+  --r:14px;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:radial-gradient(1200px 600px at 50% -10%,#1f2330,var(--bg));color:var(--text);
+  font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",Inter,Segoe UI,Roboto,sans-serif;min-height:100%}
+button{font:inherit;color:inherit}
+.wrap{max-width:1160px;margin:0 auto;padding:14px 14px 28px}
+header{display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+.brand{display:flex;flex-direction:column}
+.word{color:var(--champ);font-weight:700;letter-spacing:.42em;font-size:19px}
+.brand svg{margin-top:3px}
+.title h1{margin:0;font-weight:300;letter-spacing:.12em;font-size:25px}
+.title p{margin:2px 0 0;color:var(--dim);font-size:12px;letter-spacing:.04em}
+.spacer{flex:1}
+.btns{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.pill{background:var(--panelHi);border:1px solid #3a3f4c;border-radius:999px;padding:9px 16px;font-size:12px;font-weight:700;letter-spacing:.08em;cursor:pointer;white-space:nowrap}
+.pill:hover{filter:brightness(1.15)}
+.pill.on{background:var(--champ);color:var(--bg);border-color:#ead6a8}
+.pill.primary{background:linear-gradient(180deg,#e7d3a5,#c9ad72);color:#17140c;border-color:#f0e0b8}
+.pill.bypass.on{background:#e2544a;border-color:#ff8a80;color:#fff}
+.source{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:12px 0 10px}
+.source .lab{color:var(--dim);font-size:11px;letter-spacing:.12em;font-weight:700;margin-right:4px}
+#play{min-width:96px}
+.stage{position:relative;border-radius:var(--r);overflow:hidden;border:1px solid var(--hair);background:#0c0e16;touch-action:none}
+#plot{display:block;width:100%;height:min(48vh,390px)}
+#tip{position:absolute;pointer-events:none;background:rgba(20,22,28,.9);border:1px solid #888;border-radius:8px;padding:6px 10px;font-size:12px;display:none;max-width:260px}
+#tip b{display:block;font-size:12px}
+#tip span{color:var(--dim);font-size:11px}
+.empty{position:absolute;inset:40% 0 auto;text-align:center;color:var(--dim);font-size:13px;pointer-events:none;padding:0 20px}
+.zones{display:flex;gap:4px;margin:8px 0 10px;overflow-x:auto;scrollbar-width:none}
+.zones::-webkit-scrollbar{display:none}
+.zone{flex:1 0 auto;min-width:64px;border-radius:10px;padding:10px 6px;text-align:center;font-size:11px;font-weight:800;letter-spacing:.06em;cursor:pointer;border:1px solid;transition:background .15s,box-shadow .15s,color .15s;user-select:none}
+.cards{display:grid;grid-template-columns:repeat(8,1fr);gap:8px}
+.card{background:var(--panel);border:1px solid var(--hair);border-radius:12px;padding:10px 10px 12px;position:relative;overflow:hidden;cursor:pointer;transition:border-color .15s}
+.card.sel{background:var(--panelHi)}
+.card .wash{position:absolute;inset:0 0 auto;height:70px;pointer-events:none;opacity:0;transition:opacity .2s}
+.card .hd{display:flex;align-items:center;gap:6px;position:relative}
+.dot{width:8px;height:8px;border-radius:50%;flex:none}
+.card .nm{font-weight:800;font-size:clamp(10.5px,1.05vw,13.5px);letter-spacing:.03em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1}
+.pwr{width:24px;height:24px;border-radius:50%;border:none;background:var(--panelHi);cursor:pointer;display:grid;place-items:center;flex:none;padding:0}
+.card .sub{color:var(--dim);font-size:11px;margin:3px 0 4px;position:relative;white-space:nowrap}
+.knob{display:block;margin:0 auto;touch-action:none;cursor:ns-resize}
+.val{text-align:center;font-weight:700;font-size:13px;margin-top:2px}
+.small{display:flex;justify-content:space-around;margin-top:8px}
+.small div{text-align:center}
+.small label{display:block;color:var(--dim);font-size:9.5px;font-weight:700;letter-spacing:.08em;margin-top:1px}
+.slope{display:block;margin:12px auto 0;padding:6px 14px;font-size:11px}
+footer{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;color:#6c7180;font-size:11px;margin-top:12px}
+footer a{color:var(--champ)}
+.hint{margin-top:6px;color:var(--dim);font-size:11.5px}
+@media (max-width:900px){
+  .cards{grid-template-columns:repeat(4,1fr)}
+  #plot{height:42vh}
+}
+@media (max-width:560px){
+  .wrap{padding:10px 10px 24px}
+  .cards{grid-template-columns:repeat(2,1fr)}
+  .title h1{font-size:21px}
+  header{gap:10px}
+  .btns .pill{padding:8px 12px;font-size:11px}
+  #plot{height:38vh}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand">
+      <div class="word">EPSILON</div>
+      <svg width="138" height="6" viewBox="0 0 138 6"><path id="wave" fill="none" stroke="#d8c08c" stroke-width="1.3" stroke-linecap="round"/></svg>
+    </div>
+    <div class="title"><h1>SUBTRACTIVE</h1><p>Subtractive EQ · find it, name it, carve it · Web Lab</p></div>
+    <div class="spacer"></div>
+    <div class="btns">
+      <button class="pill primary" id="find" title="Places up to 3 gentle cuts on the hottest spots">FIND HOT SPOTS</button>
+      <button class="pill" id="mode">HEAT MAP: FULL</button>
+      <button class="pill bypass" id="bypass" title="Hear the original (A/B)">BYPASS</button>
+      <button class="pill" id="reset">RESET</button>
+    </div>
+  </header>
+
+  <div class="source">
+    <span class="lab">SOURCE</span>
+    <button class="pill on" id="play">▶ PLAY</button>
+    <button class="pill on" data-demo="beat">Muddy beat</button>
+    <button class="pill" data-demo="vocal">Harsh vocal-ish</button>
+    <button class="pill" data-demo="pink">Pink noise</button>
+    <button class="pill" id="fileBtn">Load your song…</button>
+    <input type="file" id="file" accept="audio/*" hidden>
+    <button class="pill" id="mic">Mic</button>
+  </div>
+
+  <div class="stage" id="stage">
+    <canvas id="plot"></canvas>
+    <div class="empty" id="empty">Press ▶ PLAY to see the heat map · hot spots glow, then tap a glowing name below to sculpt it</div>
+    <div id="tip"></div>
+  </div>
+  <div class="zones" id="zones"></div>
+  <div class="cards" id="cards"></div>
+  <div class="hint">Drag a node on the graph · mouse wheel or two-finger pinch on a node = width · double-tap a node to reset it, double-tap empty space to add a cut · tap a glowing name to sculpt it</div>
+  <footer><span>EPSILON Subtractive Web Lab — same DSP maths and heat-map logic as the plugin. <a href="https://github.com/Epsilonmuz/Epsilon-Subtractive-">Repo & manual</a></span><span>Infinitely curious.</span></footer>
+</div>
+
+<script>
+"use strict";
+// ---------------------------------------------------------------- shared tables (mirror Source/SubtractiveZones.h)
+const ZONES=[
+ ["RUMBLE","Sub-sonic rumble, mic stand thumps, HVAC",20,60,"#6f5bd6"],
+ ["BOOM","Boomy low end that swamps the kick and 808",60,150,"#4f7cf0"],
+ ["MUD","Muddy, cloudy, blankets the mix",150,350,"#2fa7e0"],
+ ["BOXY","Boxy, cardboard, small-room sound",350,700,"#26c2a4"],
+ ["HONK","Honky, nasal-horn, telephone mid",700,1500,"#6ccf5a"],
+ ["NASAL","Nasal, pinched, congested",1500,2500,"#c8d43c"],
+ ["HARSH","Harsh, piercing, ear-fatigue",2500,5000,"#f2a531"],
+ ["SIBILANCE","Sibilance — sharp S, T and SH sounds",5000,9000,"#f26a3d"],
+ ["FIZZ","Fizz, brittle cymbals, digital grit",9000,14000,"#eb4f7a"],
+ ["HISS","Hiss and noise above the air band",14000,22000,"#c75ce0"],
+].map(z=>({name:z[0],hint:z[1],lo:z[2],hi:z[3],col:z[4]}));
+const zoneIndex=hz=>{for(let i=0;i<ZONES.length;i++)if(hz<ZONES[i].hi)return i;return ZONES.length-1};
+const zoneFor=hz=>ZONES[zoneIndex(hz)];
+const MINHZ=20,MAXHZ=20000;
+const hzToN=hz=>Math.log(hz/MINHZ)/Math.log(MAXHZ/MINHZ), nToHz=n=>MINHZ*Math.pow(MAXHZ/MINHZ,n);
+const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
+const hzText=v=>v>=1000?(v/1000).toFixed(v>=10000?1:2)+" kHz":Math.round(v)+" Hz";
+const HEAT=[[0,12,14,22],[.18,38,30,92],[.38,128,36,140],[.58,226,72,66],[.78,250,170,40],[1,255,248,210]];
+function heatRGB(v){v=clamp(v,0,1);let i=0;while(i<4&&v>HEAT[i+1][0])i++;const t=(v-HEAT[i][0])/(HEAT[i+1][0]-HEAT[i][0]);
+  return [1,2,3].map(c=>Math.round(HEAT[i][c]+t*(HEAT[i+1][c]-HEAT[i][c])))}
+const rgba=(hex,a)=>{const n=parseInt(hex.slice(1),16);return `rgba(${n>>16},${(n>>8)&255},${n&255},${a})`};
+
+// ---------------------------------------------------------------- params (mirror the plugin's)
+const DEF_HZ=[90,250,500,1000,3500,7000], DEF_Q=[1.4,1.8,2,2,2.5,3];
+const P={bands:DEF_HZ.map((f,i)=>({on:true,freq:f,cut:0,q:DEF_Q[i]})),lc:{on:false,hz:30,slope:1},hc:{on:false,hz:18000,slope:1},bypass:false};
+const MAXCUT=-24;
+
+// ---------------------------------------------------------------- RBJ maths for the curve (identical to SubtractiveEngine.h)
+function peak(sr,f,q,g){const A=Math.pow(10,g/40),w=2*Math.PI*clamp(f,10,sr*.49)/sr,al=Math.sin(w)/(2*q),c=Math.cos(w),a0=1+al/A;
+  return [(1+al*A)/a0,-2*c/a0,(1-al*A)/a0,-2*c/a0,(1-al/A)/a0]}
+function pass(sr,f,q,hi){const w=2*Math.PI*clamp(f,10,sr*.49)/sr,al=Math.sin(w)/(2*q),c=Math.cos(w),a0=1+al;
+  return hi?[(1+c)/2/a0,-(1+c)/a0,(1+c)/2/a0,-2*c/a0,(1-al)/a0]:[(1-c)/2/a0,(1-c)/a0,(1-c)/2/a0,-2*c/a0,(1-al)/a0]}
+function magDb(k,sr,f){const w=2*Math.PI*f/sr,c1=Math.cos(w),s1=Math.sin(w),c2=Math.cos(2*w),s2=Math.sin(2*w);
+  const nr=k[0]+k[1]*c1+k[2]*c2,ni=-(k[1]*s1+k[2]*s2),dr=1+k[3]*c1+k[4]*c2,di=-(k[3]*s1+k[4]*s2);
+  return 10*Math.log10(Math.max(1e-30,(nr*nr+ni*ni)/Math.max(1e-30,dr*dr+di*di)))}
+const sections=s=>s===0?1:s===1?2:4, bq=(n,i)=>1/(2*Math.cos(Math.PI*(2*i+1)/(4*n)));
+function responseDb(f,sr){let d=0;
+  for(const b of P.bands)if(b.on&&b.cut<-.01)d+=magDb(peak(sr,b.freq,b.q,b.cut),sr,f);
+  if(P.lc.on){const n=sections(P.lc.slope);for(let i=0;i<n;i++)d+=magDb(pass(sr,P.lc.hz,bq(n,i),true),sr,f)}
+  if(P.hc.on){const n=sections(P.hc.slope);for(let i=0;i<n;i++)d+=magDb(pass(sr,P.hc.hz,bq(n,i),false),sr,f)}
+  return d}
+
+// ---------------------------------------------------------------- audio graph
+let ctx=null,src=null,srcGain,bandNodes=[],lcNodes=[],hcNodes=[],inNode,outNode,analyser,dryGain,wetGain,playing=false,demoKind="beat",fileBuf=null,micStream=null;
+const SR=()=>ctx?ctx.sampleRate:48000;
+function ensureCtx(){
+  if(ctx)return;
+  ctx=new (window.AudioContext||window.webkitAudioContext)();
+  inNode=ctx.createGain(); outNode=ctx.createGain(); dryGain=ctx.createGain(); wetGain=ctx.createGain();
+  analyser=ctx.createAnalyser(); analyser.fftSize=4096; analyser.smoothingTimeConstant=0; analyser.minDecibels=-140; analyser.maxDecibels=0;
+  // chain: in -> lowcut x4 -> bands x6 -> highcut x4 -> wet ; in -> dry ; (wet+dry) -> analyser -> out
+  let node=inNode;
+  for(let i=0;i<4;i++){const f=ctx.createBiquadFilter();f.type="highpass";lcNodes.push(f);node.connect(f);node=f}
+  for(let i=0;i<6;i++){const f=ctx.createBiquadFilter();f.type="peaking";bandNodes.push(f);node.connect(f);node=f}
+  for(let i=0;i<4;i++){const f=ctx.createBiquadFilter();f.type="lowpass";hcNodes.push(f);node.connect(f);node=f}
+  node.connect(wetGain); inNode.connect(dryGain);
+  wetGain.connect(outNode); dryGain.connect(outNode); outNode.connect(analyser); analyser.connect(ctx.destination);
+  applyParams(true);
+}
+function applyParams(now){
+  if(!ctx)return;
+  const t=ctx.currentTime, tc=now?0.0001:0.02;
+  const set=(p,v)=>p.setTargetAtTime(v,t,tc);
+  P.bands.forEach((b,i)=>{const n=bandNodes[i];set(n.frequency,b.freq);set(n.Q,b.q);set(n.gain,b.on?b.cut:0)});
+  // Butterworth cascades; unused sections become transparent (very low HP / very high LP, Q=0.707 is flat enough at the extremes)
+  const cfg=(nodes,on,hz,slope,isHi)=>{const n=sections(slope);nodes.forEach((f,i)=>{
+    const use=on&&i<n; set(f.frequency,use?hz:(isHi?1:SR()/2*0.999)); set(f.Q,use?20*Math.log10(bq(n,i)):-3.01)})};
+  // WebAudio HP/LP Q is in dB; Butterworth section Q expressed in dB. Unused: Q -3 dB, corner at the edge.
+  cfg(lcNodes,P.lc.on,P.lc.hz,P.lc.slope,true);
+  cfg(hcNodes,P.hc.on,P.hc.hz,P.hc.slope,false);
+  set(wetGain.gain,P.bypass?0:1); set(dryGain.gain,P.bypass?1:0);
+}
+
+// demo material generated in the browser (no downloads)
+function makeDemo(kind){
+  const sr=ctx.sampleRate,len=sr*8,buf=ctx.createBuffer(2,len,sr),L=buf.getChannelData(0),R=buf.getChannelData(1);
+  let b0=0,b1=0,b2=0,seed=7;const rnd=()=>{seed=(seed*16807)%2147483647;return seed/2147483647*2-1};
+  const TAU=Math.PI*2,bpm=92,beat=60/bpm;
+  let ph=0;
+  for(let i=0;i<len;i++){
+    const t=i/sr,w=rnd();
+    b0=.99765*b0+w*.099046;b1=.963*b1+w*.2965164;b2=.57*b2+w*1.0526913;const pink=(b0+b1+b2+w*.1848)*.05;
+    let s=0;
+    if(kind==="pink"){s=pink*1.6}
+    else if(kind==="beat"){
+      const bt=t%(beat*2), kick=bt<beat?bt:bt-beat; const env=Math.exp(-kick*7);
+      ph+=TAU*(48+90*Math.exp(-kick*30))/sr;
+      const hat=(t%(beat/2))<0.03?rnd()*Math.exp(-(t%(beat/2))*120)*.25:0;
+      const snareT=(t+beat)%(beat*2); const sn=snareT<0.2?rnd()*Math.exp(-snareT*18)*.35:0;
+      // a muddy pad + boxy 480 Hz bump + ringing 3.15 kHz resonance
+      const chord=[110,138.6,164.8].reduce((a,f)=>a+Math.sin(TAU*f*t)+.5*Math.sin(TAU*f*2*t),0)*.03;
+      s=.55*env*Math.sin(ph)+hat+sn+chord+pink*.6+.035*Math.sin(TAU*480*t)+.045*Math.sin(TAU*3150*t)*(.6+.4*Math.sin(TAU*.5*t))+.03*Math.sin(TAU*250*t);
+    } else { // harsh vocal-ish: buzzy sawtooth through formants + sibilant noise bursts
+      const f0=180+20*Math.sin(TAU*.7*t); ph+=f0/sr; const saw=(ph%1)*2-1;
+      const syl=(t*3)%1, env=Math.sin(Math.PI*Math.min(1,syl/.8))**2*(syl<.8?1:0);
+      const sib=((t*1.5)%1)>.86?rnd()*.22:0;
+      s=env*(saw*.10+.06*Math.sin(TAU*2900*t)+.05*Math.sin(TAU*1100*t))+sib+pink*.15;
+    }
+    L[i]=R[i]=Math.tanh(s*1.1)*.8;
+  }
+  return buf;
+}
+function stopSource(){ if(src){try{src.stop()}catch(e){} try{src.disconnect()}catch(e){} src=null}
+  if(micStream){micStream.getTracks().forEach(t=>t.stop());micStream=null} playing=false; $("#play").textContent="▶ PLAY"; }
+function startSource(){
+  ensureCtx(); ctx.resume(); stopSource();
+  const b=demoKind==="file"&&fileBuf?fileBuf:makeDemo(demoKind==="file"?"beat":demoKind);
+  src=ctx.createBufferSource(); src.buffer=b; src.loop=true; src.connect(inNode); src.start();
+  playing=true; $("#play").textContent="❚❚ STOP";
+}
+async function startMic(){
+  ensureCtx(); ctx.resume(); stopSource();
+  try{ micStream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
+    src=ctx.createMediaStreamSource(micStream); src.connect(inNode); playing=true; $("#play").textContent="❚❚ STOP";
+    // mic -> speakers would feed back on a phone; monitor only through headphones
+  }catch(e){alert("Microphone not available: "+e.message)}
+}
+
+// ---------------------------------------------------------------- heat analyser (mirror of HeatAnalyzer)
+const COLS=240, colHz=c=>20*Math.pow(1000,(c+.5)/COLS);
+const H={level:new Float32Array(COLS).fill(-100),heat:new Float32Array(COLS),excess:new Float32Array(COLS)};
+const zoneHeat=new Float32Array(ZONES.length), zonePeak=new Int16Array(ZONES.length).fill(-1);
+let mags=null,hasSignal=false,mode="full";
+function analyse(){
+  if(!analyser)return;
+  if(!mags)mags=new Float32Array(analyser.frequencyBinCount);
+  analyser.getFloatFrequencyData(mags);
+  const N=analyser.fftSize,sr=SR(),raw=new Float32Array(COLS);let mx=-200;
+  for(let c=0;c<COLS;c++){
+    const f0=20*Math.pow(1000,c/COLS),f1=20*Math.pow(1000,(c+1)/COLS);
+    let a=clamp(Math.floor(f0*N/sr),1,mags.length-1),b=clamp(Math.ceil(f1*N/sr),a+1,mags.length),m=-140;
+    for(let k=a;k<b;k++)m=Math.max(m,mags[k]);
+    // WebAudio reports dBFS of a Blackman-windowed bin; +6 dB brings it near the plugin's scale
+    raw[c]=m+6+3*Math.log2(colHz(c)/1000); mx=Math.max(mx,m);
+  }
+  hasSignal=playing&&mx>-110;
+  for(let c=0;c<COLS;c++){const k=raw[c]>H.level[c]?.55:.12;H.level[c]+=k*(raw[c]-H.level[c])}
+  const w=14;
+  for(let c=0;c<COLS;c++){let s=0,n=0;for(let j=Math.max(0,c-w);j<=Math.min(COLS-1,c+w);j++){s+=H.level[j];n++}
+    const ex=H.level[c]-s/n;H.excess[c]=ex;const aud=clamp((H.level[c]+72)/24,0,1);const h=clamp((ex-1.5)/9,0,1)*aud;
+    H.heat[c]+=(h>H.heat[c]?.35:.06)*(h-H.heat[c])}
+  ZONES.forEach((z,i)=>{let best=0,bc=-1;for(let c=0;c<COLS;c++){const hz=colHz(c);if(hz>=z.lo&&hz<z.hi&&H.heat[c]>best){best=H.heat[c];bc=c}}
+    zoneHeat[i]+=.25*(best-zoneHeat[i]);zonePeak[i]=bc});
+}
+
+// ---------------------------------------------------------------- display
+const $=s=>document.querySelector(s);
+const cv=$("#plot"),g=cv.getContext("2d");
+const wf=document.createElement("canvas");wf.width=COLS;wf.height=132;const wg=wf.getContext("2d");wg.fillStyle="#0c0e16";wg.fillRect(0,0,COLS,132);
+let W=0,Hh=0,dpr=1,sel=-1,hover=null,drag=-1;
+function resize(){dpr=Math.min(2,window.devicePixelRatio||1);const r=cv.getBoundingClientRect();W=r.width;Hh=r.height;cv.width=W*dpr;cv.height=Hh*dpr}
+const X=hz=>hzToN(hz)*W, HZ=x=>clamp(nToHz(x/W),MINHZ,MAXHZ);
+const Y=db=>Hh*(.16+.84*(-db/27)), DB=y=>-27*((y/Hh)-.16)/.84;
+function pushRow(){
+  wg.drawImage(wf,0,0,COLS,131,0,1,COLS,131);
+  const row=wg.createImageData(COLS,1);
+  for(let c=0;c<COLS;c++){const lv=clamp((H.level[c]+90)/80,0,1),v=clamp(lv*lv*.42+H.heat[c]*.72,0,1),[r,gg,b]=heatRGB(v);
+    row.data.set([r,gg,b,255],c*4)}
+  wg.putImageData(row,0,0);
+}
+function draw(){
+  g.setTransform(dpr,0,0,dpr,0,0);
+  g.fillStyle="#0c0e16";g.fillRect(0,0,W,Hh);
+  if(mode==="full"){g.globalAlpha=.85;g.imageSmoothingEnabled=true;g.drawImage(wf,0,0,W,Hh);g.globalAlpha=1}
+  ZONES.forEach((z,i)=>{const x0=X(Math.max(MINHZ,z.lo)),x1=X(Math.min(MAXHZ,z.hi));
+    g.fillStyle=rgba(z.col,hover&&hover.zone===i?.10:.03);g.fillRect(x0,0,x1-x0,Hh);
+    g.fillStyle="rgba(255,255,255,.05)";g.fillRect(x0,0,1,Hh)});
+  g.font="10.5px -apple-system,Segoe UI,sans-serif";g.textAlign="right";
+  for(let db=0;db>=-24;db-=6){const y=Y(db);g.fillStyle=`rgba(255,255,255,${db===0?.22:.07})`;g.fillRect(0,Math.round(y),W,1);
+    g.fillStyle="#8d92a0";if(W>420||db%12===0)g.fillText(db+" dB",W-6,y-3)}
+  g.textAlign="center";
+  for(const f of [50,100,200,500,1000,2000,5000,10000]){if(W<500&&[50,200,2000].includes(f))continue;g.fillStyle="rgba(141,146,160,.8)";g.fillText(f>=1000?f/1000+"k":f,X(f),Hh-6)}
+  // live level + hot spot markers
+  if(mode!=="off"&&hasSignal){
+    g.beginPath();g.moveTo(0,Hh);
+    for(let c=0;c<COLS;c++){const lv=clamp((H.level[c]+84)/66,0,1);g.lineTo(X(colHz(c)),Hh-lv*Hh*.62)}
+    g.lineTo(W,Hh);g.closePath();g.fillStyle=`rgba(255,255,255,${mode==="full"?.05:.1})`;g.fill();
+    for(let c=1;c<COLS-1;c++){const h=H.heat[c];if(h>.3&&h>=H.heat[c-1]&&h>=H.heat[c+1]){
+      const x=X(colHz(c)),lv=clamp((H.level[c]+84)/66,0,1),y=Hh-lv*Hh*.62,[r,gg,b]=heatRGB(.55+h*.45);
+      g.fillStyle=`rgba(${r},${gg},${b},${.25*h})`;g.beginPath();g.arc(x,y,14,0,7);g.fill();
+      g.fillStyle=`rgb(${r},${gg},${b})`;g.beginPath();g.arc(x,y,3.5,0,7);g.fill()}}
+  }
+  // curve + carved area in the colours of what is removed
+  const sr=SR(),n=Math.max(64,W/3|0),pts=[];
+  for(let i=0;i<=n;i++){const x=W*i/n;pts.push([x,Math.min(Hh+40,Y(Math.max(-40,responseDb(HZ(x),sr))))])}
+  const grad=g.createLinearGradient(0,0,W,0);
+  ZONES.forEach(z=>grad.addColorStop(clamp(hzToN(Math.sqrt(z.lo*Math.min(z.hi,MAXHZ))),0,1),rgba(z.col,.38)));
+  g.beginPath();g.moveTo(0,Y(0));pts.forEach(p=>g.lineTo(p[0],p[1]));g.lineTo(W,Y(0));g.closePath();g.fillStyle=grad;g.fill();
+  g.beginPath();pts.forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]));
+  g.lineJoin="round";g.strokeStyle="rgba(0,0,0,.45)";g.lineWidth=5;g.stroke();g.strokeStyle="#eceae4";g.lineWidth=2.2;g.stroke();
+  // nodes
+  P.bands.forEach((b,i)=>{
+    const x=X(b.freq),y=Y(b.cut),z=zoneFor(b.freq),active=b.on&&b.cut<-.05,hot=i===drag||i===sel||(hover&&hover.band===i),r=hot?11:9;
+    if(active){g.fillStyle=rgba(z.col,.25);g.beginPath();g.arc(x,y,r*2,0,7);g.fill()}
+    g.fillStyle=b.on?z.col:"rgba(141,146,160,.6)";g.beginPath();g.arc(x,y,r,0,7);g.fill();
+    g.strokeStyle=`rgba(255,255,255,${hot?1:.75})`;g.lineWidth=hot?2:1.2;g.stroke();
+    g.fillStyle="#14161c";g.font="bold 11px -apple-system,Segoe UI,sans-serif";g.textBaseline="middle";g.fillText(i+1,x,y+.5);g.textBaseline="alphabetic";
+    // label
+    g.font="800 12.5px -apple-system,Segoe UI,sans-serif";const tw=Math.max(64,g.measureText(z.name).width+16);
+    let ly=y-r-38; if(ly<2)ly=y+r+6; const lx=clamp(x,tw/2+2,W-tw/2-2);
+    g.fillStyle="rgba(20,22,28,.78)";roundRect(lx-tw/2,ly,tw,34,7);g.fill();
+    g.fillStyle=b.on?z.col:"#8d92a0";g.fillText(z.name,lx,ly+14);
+    g.fillStyle=`rgba(236,234,228,${b.on?.85:.4})`;g.font="11px -apple-system,Segoe UI,sans-serif";
+    g.fillText(active?b.cut.toFixed(1)+" dB":hzText(b.freq),lx,ly+28);
+  });
+  $("#empty").style.display=(mode!=="off"&&!hasSignal)?"block":"none";
+}
+function roundRect(x,y,w,h,r){g.beginPath();g.moveTo(x+r,y);g.arcTo(x+w,y,x+w,y+h,r);g.arcTo(x+w,y+h,x,y+h,r);g.arcTo(x,y+h,x,y,r);g.arcTo(x,y,x+w,y,r);g.closePath()}
+
+// ---------------------------------------------------------------- zone strip
+const zoneEls=ZONES.map((z,i)=>{const d=document.createElement("div");d.className="zone";d.textContent=z.name;d.title=z.hint;
+  d.style.flexGrow=Math.max(.5,(hzToN(Math.min(z.hi,MAXHZ))-hzToN(Math.max(z.lo,MINHZ)))*10);
+  d.onclick=()=>sculptZone(i,true);$("#zones").appendChild(d);return d});
+function paintZones(){ZONES.forEach((z,i)=>{const h=mode==="off"?0:zoneHeat[i],el=zoneEls[i];
+  el.style.background=rgba(z.col,.10+.55*h);el.style.borderColor=rgba(z.col,.65+.35*h);
+  el.style.color=h>.5?"#14161c":"#eceae4";el.style.boxShadow=h>.25?`0 0 ${10+18*h}px ${rgba(z.col,.45*h)}`:"none"})}
+
+// ---------------------------------------------------------------- knobs (SVG)
+function knobSVG(size){const s=document.createElementNS("http://www.w3.org/2000/svg","svg");s.setAttribute("width",size);s.setAttribute("height",size);s.setAttribute("viewBox","0 0 100 100");s.classList.add("knob");
+  s.innerHTML=`<defs><radialGradient id="kf${size}" cx="35%" cy="25%" r="85%"><stop offset="0" stop-color="#4c5261"/><stop offset="1" stop-color="#1c1f28"/></radialGradient></defs>
+  <path class="trk" fill="none" stroke="#2e3340" stroke-width="9" stroke-linecap="round"/><path class="arc" fill="none" stroke-width="9" stroke-linecap="round"/>
+  <circle cx="50" cy="50" r="31" fill="#191b22"/><circle cx="50" cy="50" r="31" fill="none" stroke="rgba(255,255,255,.07)" stroke-width="4" stroke-dasharray="1.2 2.6"/>
+  <circle cx="50" cy="50" r="25" fill="url(#kf${size})" stroke="rgba(255,255,255,.12)" stroke-width=".8"/>
+  <rect class="ptr" x="47.5" y="27" width="5" height="15" rx="2.5" fill="#eceae4"/>`;return s}
+const A0=-135,A1=135;
+function arcPath(a,b){const r=41,p=a=>[50+r*Math.sin(a*Math.PI/180),50-r*Math.cos(a*Math.PI/180)],[x0,y0]=p(a),[x1,y1]=p(b);
+  return `M${x0} ${y0} A${r} ${r} 0 ${b-a>180?1:0} 1 ${x1} ${y1}`}
+function makeKnob(size,get,set,toN,fromN,def,fromEnd){
+  const s=knobSVG(size);s.querySelector(".trk").setAttribute("d",arcPath(A0,A1));
+  const upd=(col,en)=>{const n=toN(get()),a=A0+n*(A1-A0);s.querySelector(".arc").setAttribute("d",fromEnd?arcPath(Math.min(a,A1-.01),A1):arcPath(A0,Math.max(a,A0+.01)));
+    s.querySelector(".arc").setAttribute("stroke",en?col:"#555a66");s.querySelector(".ptr").setAttribute("transform",`rotate(${a} 50 50)`);
+    s.querySelector(".ptr").setAttribute("fill",en?"#eceae4":"#8d92a0")};
+  let sy=0,sn=0;
+  s.addEventListener("pointerdown",e=>{e.preventDefault();s.setPointerCapture(e.pointerId);sy=e.clientY;sn=toN(get())});
+  s.addEventListener("pointermove",e=>{if(!s.hasPointerCapture(e.pointerId))return;set(fromN(clamp(sn+(sy-e.clientY)/(e.shiftKey?600:180),0,1)));changed()});
+  s.addEventListener("dblclick",()=>{set(def);changed()});
+  s.addEventListener("wheel",e=>{e.preventDefault();set(fromN(clamp(toN(get())-e.deltaY*.0012,0,1)));changed()},{passive:false});
+  return {el:s,upd};
+}
+const logN=(lo,hi)=>[v=>Math.log(v/lo)/Math.log(hi/lo),n=>lo*Math.pow(hi/lo,n)];
+const cutN=[v=>Math.pow((v-MAXCUT)/-MAXCUT,0.6),n=>MAXCUT-MAXCUT*Math.pow(n,1/0.6)]; // same skew as the plugin
+const qN=[v=>Math.pow((v-.3)/11.7,.4),n=>.3+11.7*Math.pow(n,1/.4)];
+const POWER=`<svg width="14" height="14" viewBox="0 0 14 14"><path d="M4.3 3.6a4.6 4.6 0 1 0 5.4 0" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M7 1.6v4.8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>`;
+
+const cards=[];
+function buildCards(){
+  const host=$("#cards");
+  // LOW CUT
+  host.appendChild(filterCard("lc"));
+  P.bands.forEach((b,i)=>{
+    const c=document.createElement("div");c.className="card";
+    c.innerHTML=`<div class="wash"></div><div class="hd"><span class="dot"></span><span class="nm"></span><button class="pwr" title="Band on/off">${POWER}</button></div><div class="sub"></div>`;
+    const big=makeKnob(78,()=>b.cut,v=>b.cut=clamp(v,MAXCUT,0),...cutN,0,true);
+    const fk=makeKnob(44,()=>b.freq,v=>b.freq=v,...logN(20,20000),DEF_HZ[i]);
+    const qk=makeKnob(44,()=>b.q,v=>b.q=v,...qN,DEF_Q[i]);
+    c.appendChild(big.el);const val=document.createElement("div");val.className="val";c.appendChild(val);
+    const sm=document.createElement("div");sm.className="small";
+    const w1=document.createElement("div");w1.appendChild(fk.el);w1.insertAdjacentHTML("beforeend","<label>FREQ</label>");
+    const w2=document.createElement("div");w2.appendChild(qk.el);const ql=document.createElement("label");w2.appendChild(ql);
+    sm.append(w1,w2);c.appendChild(sm);
+    c.querySelector(".pwr").onclick=e=>{e.stopPropagation();b.on=!b.on;changed()};
+    c.addEventListener("pointerdown",()=>select(i));
+    host.appendChild(c);
+    cards.push({upd(){const z=zoneFor(b.freq),act=b.on&&b.cut<-.05;
+      c.querySelector(".dot").style.background=b.on?z.col:"#8d92a0";const nm=c.querySelector(".nm");nm.textContent=z.name;nm.style.color=b.on?z.col:"#8d92a0";
+      c.querySelector(".sub").textContent=`BAND ${i+1} · ${hzText(b.freq)}`;
+      c.querySelector(".wash").style.background=`linear-gradient(${rgba(z.col,.18)},transparent)`;c.querySelector(".wash").style.opacity=act?1:0;
+      c.style.borderColor=sel===i?z.col:"";c.classList.toggle("sel",sel===i);
+      const p=c.querySelector(".pwr");p.style.color=b.on?z.col:"#8d92a0";p.style.background=b.on?rgba(z.col,.22):"";
+      val.textContent=act?b.cut.toFixed(1)+" dB":"0 dB";val.style.color=b.on?"#eceae4":"#8d92a0";ql.textContent="WIDTH "+b.q.toFixed(1);
+      big.upd(z.col,b.on);fk.upd(z.col,b.on);qk.upd(z.col,b.on)}});
+  });
+  host.appendChild(filterCard("hc"));
+}
+function filterCard(which){
+  const f=P[which],low=which==="lc",col=low?ZONES[0].col:ZONES[9].col;
+  const c=document.createElement("div");c.className="card";
+  c.innerHTML=`<div class="hd"><span class="dot"></span><span class="nm">${low?"LOW CUT":"HIGH CUT"}</span><button class="pwr">${POWER}</button></div><div class="sub">${low?"removes rumble below":"removes hiss above"}</div>`;
+  const k=makeKnob(78,()=>f.hz,v=>f.hz=v,...(low?logN(20,500):logN(2000,20000)),low?30:18000,!low);
+  c.appendChild(k.el);const val=document.createElement("div");val.className="val";c.appendChild(val);
+  const sl=document.createElement("button");sl.className="pill slope";c.appendChild(sl);
+  sl.onclick=()=>{f.slope=(f.slope+1)%3;changed()};
+  c.querySelector(".pwr").onclick=()=>{f.on=!f.on;changed()};
+  cards.push({upd(){c.querySelector(".dot").style.background=f.on?col:"#8d92a0";const p=c.querySelector(".pwr");p.style.color=f.on?col:"#8d92a0";p.style.background=f.on?rgba(col,.22):"";
+    val.textContent=f.on?hzText(f.hz):"OFF";val.style.color=f.on?"#eceae4":"#8d92a0";sl.textContent=["12 dB","24 dB","48 dB"][f.slope];k.upd(col,f.on)}});
+  return c;
+}
+function select(i){sel=i;cards.forEach(c=>c.upd())}
+function changed(){applyParams();cards.forEach(c=>c.upd())}
+
+// ---------------------------------------------------------------- sculpting
+function sculptZone(z,doSelect){
+  const zone=ZONES[z],col=zonePeak[z],hz=(col>=0&&zoneHeat[z]>.05)?colHz(col):Math.sqrt(zone.lo*Math.min(zone.hi,MAXHZ));
+  const ex=col>=0?H.excess[col]:0;
+  let pick=P.bands.findIndex(b=>zoneIndex(b.freq)===z);
+  if(pick<0){let bd=1e9;P.bands.forEach((b,i)=>{const d=Math.abs(Math.log(b.freq/hz))+(b.cut<-.05?100:0);if(d<bd){bd=d;pick=i}})}
+  const b=P.bands[pick],cut=-clamp(2+ex*.7,3,9);
+  const deepen=b.cut<-.05&&zoneIndex(b.freq)===z;
+  b.on=true;b.freq=hz;b.q=zoneHeat[z]>.05?clamp(2+ex*.4,2,8):1.6;b.cut=clamp(Math.min(cut,deepen?b.cut-1.5:cut),MAXCUT,0);
+  if(doSelect)sel=pick;changed();
+}
+function findHotSpots(){
+  const order=ZONES.map((_,i)=>i).sort((a,b)=>zoneHeat[b]-zoneHeat[a]);let done=0;
+  for(const z of order){if(done>=3)break;if(zoneHeat[z]>.18&&z!==0){sculptZone(z,done===0);done++}}
+  if(!done){flash($("#find"),hasSignal?"NOTHING HOT":"PLAY FIRST")}
+}
+function flash(el,t){const o=el.textContent;el.textContent=t;setTimeout(()=>el.textContent=o,1100)}
+
+// ---------------------------------------------------------------- graph gestures (mouse + touch)
+const tip=$("#tip");
+function pos(e){const r=cv.getBoundingClientRect();return [e.clientX-r.left,e.clientY-r.top]}
+function bandAt(x,y,rad=22){let best=-1,bd=rad;P.bands.forEach((b,i)=>{const d=Math.hypot(X(b.freq)-x,Y(b.cut)-y);if(d<bd){bd=d;best=i}});return best}
+const pointers=new Map();let pinch=null,lastTap=0;
+cv.addEventListener("pointerdown",e=>{
+  cv.setPointerCapture(e.pointerId);const [x,y]=pos(e);pointers.set(e.pointerId,[x,y]);
+  if(pointers.size===2&&sel>=0){const p=[...pointers.values()];pinch={d:Math.hypot(p[0][0]-p[1][0],p[0][1]-p[1][1]),q:P.bands[sel].q};drag=-1;return}
+  const now=performance.now(),dbl=now-lastTap<300;lastTap=now;
+  const b=bandAt(x,y,e.pointerType==="touch"?30:20);
+  if(dbl){ if(b>=0){P.bands[b].cut=0;changed()} else addAt(x,y); return }
+  if(b>=0){drag=b;select(b)}
+});
+cv.addEventListener("pointermove",e=>{
+  const [x,y]=pos(e);
+  if(pointers.has(e.pointerId))pointers.set(e.pointerId,[x,y]);
+  if(pinch&&pointers.size===2){const p=[...pointers.values()],d=Math.hypot(p[0][0]-p[1][0],p[0][1]-p[1][1]);P.bands[sel].q=clamp(pinch.q*pinch.d/Math.max(10,d),.3,12);changed();return}
+  if(drag>=0){const b=P.bands[drag];
+    if(e.altKey){b.q=clamp(b.q*Math.pow(1.01,-(e.movementY||0)),.3,12)} else {if(!e.shiftKey)b.freq=HZ(clamp(x,0,W));b.cut=clamp(DB(y),MAXCUT,0);b.on=true}
+    changed();tip.style.display="none";return}
+  const bh=bandAt(x,y),hz=HZ(x),zi=zoneIndex(hz);hover={band:bh,zone:zi};
+  if(e.pointerType==="mouse"){const z=ZONES[zi];tip.innerHTML=`<b style="color:${z.col}">${z.name}  ${hzText(hz)}</b><span>${z.hint}</span>`;
+    tip.style.borderColor=z.col;tip.style.display="block";tip.style.left=Math.min(x+14,W-270)+"px";tip.style.top=(y+14>Hh-50?y-56:y+14)+"px"}
+  cv.style.cursor=bh>=0?"grab":"crosshair";
+});
+const end=e=>{pointers.delete(e.pointerId);if(pointers.size<2)pinch=null;drag=-1};
+cv.addEventListener("pointerup",end);cv.addEventListener("pointercancel",end);
+cv.addEventListener("pointerleave",()=>{hover=null;tip.style.display="none"});
+cv.addEventListener("wheel",e=>{const [x,y]=pos(e),b=bandAt(x,y)>=0?bandAt(x,y):sel;if(b<0)return;e.preventDefault();
+  P.bands[b].q=clamp(P.bands[b].q*Math.pow(1.25,-e.deltaY/100),.3,12);changed()},{passive:false});
+function addAt(x,y){const hz=HZ(x);let pick=-1,bd=1e9;P.bands.forEach((b,i)=>{const d=Math.abs(Math.log(b.freq/hz))+(b.cut<-.05?100:0);if(d<bd){bd=d;pick=i}});
+  const b=P.bands[pick];b.on=true;b.freq=hz;b.cut=clamp(DB(y),MAXCUT,-1);select(pick);changed()}
+
+// ---------------------------------------------------------------- buttons
+$("#find").onclick=findHotSpots;
+$("#mode").onclick=()=>{mode=mode==="full"?"light":mode==="light"?"off":"full";$("#mode").textContent="HEAT MAP: "+mode.toUpperCase();
+  if(mode==="off"){H.heat.fill(0);wg.fillStyle="#0c0e16";wg.fillRect(0,0,COLS,132)}};
+$("#bypass").onclick=()=>{P.bypass=!P.bypass;$("#bypass").classList.toggle("on",P.bypass);$("#bypass").textContent=P.bypass?"BYPASSED":"BYPASS";applyParams()};
+$("#reset").onclick=()=>{P.bands.forEach((b,i)=>Object.assign(b,{on:true,freq:DEF_HZ[i],cut:0,q:DEF_Q[i]}));Object.assign(P.lc,{on:false,hz:30,slope:1});Object.assign(P.hc,{on:false,hz:18000,slope:1});changed()};
+$("#play").onclick=()=>{if(playing)stopSource();else startSource()};
+document.querySelectorAll("[data-demo]").forEach(b=>b.onclick=()=>{demoKind=b.dataset.demo;document.querySelectorAll("[data-demo],#fileBtn,#mic").forEach(x=>x.classList.remove("on"));b.classList.add("on");startSource()});
+$("#fileBtn").onclick=()=>$("#file").click();
+$("#file").onchange=async e=>{const f=e.target.files[0];if(!f)return;ensureCtx();ctx.resume();
+  try{fileBuf=await ctx.decodeAudioData(await f.arrayBuffer());demoKind="file";document.querySelectorAll("[data-demo],#mic").forEach(x=>x.classList.remove("on"));$("#fileBtn").classList.add("on");$("#fileBtn").textContent=f.name.length>22?f.name.slice(0,20)+"…":f.name;startSource()}
+  catch(err){alert("Couldn't decode that file: "+err.message)}};
+$("#mic").onclick=()=>{document.querySelectorAll("[data-demo],#fileBtn").forEach(x=>x.classList.remove("on"));$("#mic").classList.add("on");startMic()};
+
+// wave underline
+(()=>{let d="M1 3";for(let i=1;i<=60;i++)d+=` L${1+i*2.25} ${3+Math.sin(i*.31)*2.2}`;$("#wave").setAttribute("d",d)})();
+
+// ---------------------------------------------------------------- loop
+let frame=0;
+function loop(){
+  frame++;
+  if(mode!=="off"&&playing&&(mode==="full"||frame%2===0)){analyse();if(mode==="full")pushRow()}
+  if(!playing)hasSignal=false;
+  draw();if(frame%3===0)paintZones();
+  requestAnimationFrame(loop);
+}
+window.addEventListener("resize",resize);
+buildCards();resize();changed();paintZones();loop();
+</script>
+</body>
+</html>

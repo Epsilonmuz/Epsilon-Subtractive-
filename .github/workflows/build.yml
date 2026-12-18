@@ -1,0 +1,124 @@
+name: Build, test & package
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  # ---------------------------------------------------------------- tests (Linux)
+  tests:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Linux dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libasound2-dev libx11-dev libxext-dev libxinerama-dev libxrandr-dev libxcursor-dev \
+            libxcomposite-dev libxrender-dev libxi-dev libfreetype-dev libfontconfig1-dev xvfb ninja-build
+      - name: Engine tests
+        run: g++ -O3 -std=c++17 -ISource tests/engine_test.cpp -o engine_test && ./engine_test
+      - name: Build UI test
+        run: |
+          cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+          cmake --build build --target ui_snapshot EpsilonSubtractive_VST3
+      - name: UI + host test (renders the editor, presses FIND HOT SPOTS, save/reload)
+        run: mkdir -p shots && xvfb-run -a ./build/ui_snapshot_artefacts/Release/ui_snapshot shots
+      - name: Web Lab test (desktop + iPhone size)
+        run: |
+          pip install playwright
+          python -m playwright install --with-deps chromium
+          python tests/web/lab_test.py shots
+      - uses: actions/upload-artifact@v4
+        with: { name: screenshots, path: shots }
+
+  # ---------------------------------------------------------------- macOS universal
+  macos:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build (Release, universal arm64 + x86_64)
+        run: |
+          cmake -B build -G Xcode -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64" -DSUBTRACTIVE_TESTS=OFF
+          cmake --build build --config Release --target EpsilonSubtractive_VST3 EpsilonSubtractive_AU EpsilonSubtractive_Standalone -- -quiet
+      - name: pluginval (strictness 5)
+        run: |
+          curl -sL -o pluginval.zip https://github.com/Tracktion/pluginval/releases/latest/download/pluginval_macOS.zip
+          unzip -q pluginval.zip
+          A=build/EpsilonSubtractive_artefacts/Release
+          ./pluginval.app/Contents/MacOS/pluginval --strictness-level 5 --skip-gui-tests --validate-in-process "$A/VST3/Epsilon Subtractive.vst3"
+          ./pluginval.app/Contents/MacOS/pluginval --strictness-level 5 --skip-gui-tests --validate-in-process "$A/AU/Epsilon Subtractive.component"
+      - name: Installer (.pkg puts everything in the right folders)
+        run: |
+          A=build/EpsilonSubtractive_artefacts/Release
+          mkdir -p root/Library/Audio/Plug-Ins/VST3 root/Library/Audio/Plug-Ins/Components root/Applications
+          cp -R "$A/VST3/Epsilon Subtractive.vst3" root/Library/Audio/Plug-Ins/VST3/
+          cp -R "$A/AU/Epsilon Subtractive.component" root/Library/Audio/Plug-Ins/Components/
+          cp -R "$A/Standalone/Epsilon Subtractive.app" root/Applications/
+          xattr -cr root
+          pkgbuild --root root --identifier com.epsilonsounds.subtractive --version 1.0.0 --install-location / Epsilon-Subtractive-macOS.pkg
+          cat > INSTALL.txt <<'TXT'
+          EPSILON Subtractive — macOS install
+          1. Double-click Epsilon-Subtractive-macOS.pkg (if blocked: right-click > Open).
+             VST3 -> /Library/Audio/Plug-Ins/VST3, AU -> /Library/Audio/Plug-Ins/Components, app -> /Applications
+          2. If your DAW says the plugin is damaged, run this once in Terminal:
+             sudo xattr -dr com.apple.quarantine "/Library/Audio/Plug-Ins/VST3/Epsilon Subtractive.vst3" "/Library/Audio/Plug-Ins/Components/Epsilon Subtractive.component" "/Applications/Epsilon Subtractive.app"
+          3. Rescan plugins in your DAW (FL Studio: Options > Manage plugins > Find more plugins).
+          TXT
+          cd "$A" && zip -qry "$GITHUB_WORKSPACE/Epsilon-Subtractive-macOS-VST3-AU.zip" VST3 AU
+      - uses: actions/upload-artifact@v4
+        with:
+          name: macos
+          path: |
+            Epsilon-Subtractive-macOS.pkg
+            Epsilon-Subtractive-macOS-VST3-AU.zip
+            INSTALL.txt
+
+  # ---------------------------------------------------------------- Windows
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build (Release x64)
+        run: |
+          cmake -B build -G "Visual Studio 17 2022" -A x64 -DSUBTRACTIVE_TESTS=OFF
+          cmake --build build --config Release --target EpsilonSubtractive_VST3 EpsilonSubtractive_Standalone
+      - name: Package with one-click installer
+        shell: pwsh
+        run: |
+          $A = "build/EpsilonSubtractive_artefacts/Release"
+          New-Item -ItemType Directory -Force pkg | Out-Null
+          Copy-Item -Recurse "$A/VST3/Epsilon Subtractive.vst3" pkg/
+          Copy-Item "$A/Standalone/Epsilon Subtractive.exe" pkg/
+          @'
+          @echo off
+          echo Installing EPSILON Subtractive...
+          xcopy /E /I /Y "%~dp0Epsilon Subtractive.vst3" "%CommonProgramFiles%\VST3\Epsilon Subtractive.vst3"
+          echo Done. Rescan plugins in your DAW.
+          pause
+          '@ | Set-Content pkg/Install-Epsilon-Subtractive.bat
+          Compress-Archive -Path pkg/* -DestinationPath Epsilon-Subtractive-Windows.zip
+      - uses: actions/upload-artifact@v4
+        with: { name: windows, path: Epsilon-Subtractive-Windows.zip }
+
+  # ---------------------------------------------------------------- rolling "latest" release on the repo
+  release:
+    if: github.event_name != 'pull_request'
+    needs: [tests, macos, windows]
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { path: dist, merge-multiple: true }
+      - name: Publish to Releases → latest
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete latest --repo "$GITHUB_REPOSITORY" --yes --cleanup-tag || true
+          gh release create latest --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "EPSILON Subtractive — latest build" \
+            --notes "Automatic build of $GITHUB_SHA. Mac: open the .pkg. Windows: unzip and run Install-Epsilon-Subtractive.bat. See INSTALL.txt." \
+            dist/Epsilon-Subtractive-macOS.pkg dist/Epsilon-Subtractive-macOS-VST3-AU.zip dist/INSTALL.txt dist/Epsilon-Subtractive-Windows.zip

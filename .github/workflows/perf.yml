@@ -1,0 +1,23 @@
+name: Performance (Intel + Apple Silicon)
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  perf:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15-intel, macos-15]   # Intel matches a 2019 MacBook Pro
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Engine CPU vs real-time budget
+        run: clang++ -O3 -std=c++17 -ISource tests/engine_test.cpp -o engine_test && ./engine_test
+      - name: GUI repaint cost (real editor)
+        run: |
+          cmake -B build -DCMAKE_BUILD_TYPE=Release
+          cmake --build build --target ui_snapshot -j3
+          mkdir -p shots && ./build/ui_snapshot_artefacts/Release/ui_snapshot shots

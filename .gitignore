@@ -1,0 +1,7 @@
+build/
+build-*/
+*.user
+.DS_Store
+Builds/**/build/
+Builds/LinuxMakefile/build/
+shots/

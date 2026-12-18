@@ -1,0 +1,395 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>EPSILON Subtractive — Manual</title>
+<style>
+:root{--bg:#14161c;--panel:#1c1f27;--hair:#2e3340;--text:#eceae4;--dim:#9aa0ad;--champ:#d8c08c}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.6 -apple-system,BlinkMacSystemFont,Inter,Segoe UI,Roboto,sans-serif}
+main{max-width:980px;margin:0 auto;padding:28px 20px 60px}
+h1{font-weight:300;letter-spacing:.14em;font-size:38px;margin:.2em 0}
+h2{color:var(--champ);letter-spacing:.06em;border-bottom:1px solid var(--hair);padding-bottom:6px;margin-top:2.2em}
+h3{font-weight:500;color:var(--dim)}
+a{color:var(--champ)}
+img{max-width:100%;border-radius:12px;border:1px solid var(--hair)}
+table{border-collapse:collapse;width:100%;margin:14px 0;font-size:14.5px;background:var(--panel);border-radius:12px;overflow:hidden}
+th,td{padding:9px 12px;border-bottom:1px solid var(--hair);text-align:left;vertical-align:top}
+th{background:#252935;color:var(--champ);font-size:12px;letter-spacing:.08em;text-transform:uppercase}
+blockquote{margin:16px 0;padding:14px 18px;background:linear-gradient(90deg,rgba(216,192,140,.16),transparent);border-left:3px solid var(--champ);border-radius:8px}
+code{background:#252935;padding:2px 6px;border-radius:5px;font-size:.9em}
+hr{border:none;border-top:1px solid var(--hair);margin:30px 0}
+@media print{body{background:#fff;color:#111} table{background:#fafafa} th{background:#eee;color:#5a4a20} h2{color:#7a6230} img{border-color:#ccc} a{color:#7a6230} h2{page-break-after:avoid} img,table{page-break-inside:avoid}}
+</style></head><body><main><div align="center">
+
+# EPSILON · SUBTRACTIVE
+
+### Subtractive EQ — *find it, name it, carve it.*
+
+**[▶ Try it in your browser (Web Lab)](https://epsilonmuz.github.io/Epsilon-Subtractive-/)** · **[⬇ Download the installers](https://github.com/Epsilonmuz/Epsilon-Subtractive-/releases/tag/latest)** · **[📖 Printable manual](https://epsilonmuz.github.io/Epsilon-Subtractive-/manual.html)**
+
+<img src="img/plugin.png" alt="Epsilon Subtractive" width="100%">
+
+*VST3 · AU · Standalone · macOS (Intel + Apple Silicon) · Windows · zero latency*
+
+</div>
+
+<hr />
+<h2>What it is</h2>
+<p>Most EQs show you a spectrum and leave you guessing. <strong>Subtractive</strong> tells you <em>what</em> you are hearing and <em>where</em> it is:</p>
+<ul>
+<li>🔥 <strong>Heat map</strong> — a live, colour-coded picture of your sound. Calm content stays deep indigo; frequencies that <em>ring out above their neighbours</em> glow orange → gold → white-hot.</li>
+<li>🏷️ <strong>Sound-property names</strong> — every band is named by what too much of that region sounds like: <strong>RUMBLE, BOOM, MUD, BOXY, HONK, NASAL, HARSH, SIBILANCE, FIZZ, HISS.</strong> Drag a band and its name and colour change with it.</li>
+<li>✂️ <strong>Cut-only by design</strong> — it can never boost. Six bell cuts (0 to −24 dB) plus a Low Cut and a High Cut. You can only make things cleaner.</li>
+<li>🎯 <strong>Find Hot Spots</strong> — one click listens to the heat map and places up to three gentle, surgical cuts on the worst offenders.</li>
+</ul>
+<hr />
+<h2>The sound-property map</h2>
+<p><img src="img/zone_map.png" alt="Sound-property map" width="100%"></p>
+<table>
+<thead>
+<tr>
+<th>Zone</th>
+<th>Range</th>
+<th>Too much sounds…</th>
+<th>Typical culprits</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>🟣 <strong>RUMBLE</strong></td>
+<td>20–60 Hz</td>
+<td>felt more than heard, eats headroom</td>
+<td>mic stand thumps, AC, handling noise, sub-heavy reverbs</td>
+</tr>
+<tr>
+<td>🔵 <strong>BOOM</strong></td>
+<td>60–150 Hz</td>
+<td>boomy, fights the kick &amp; 808</td>
+<td>proximity effect on vocals, acoustic guitar body, room modes</td>
+</tr>
+<tr>
+<td>🔷 <strong>MUD</strong></td>
+<td>150–350 Hz</td>
+<td>cloudy, blankets the whole mix</td>
+<td>piano, guitars, pads and vocals all stacking up here</td>
+</tr>
+<tr>
+<td>🟢 <strong>BOXY</strong></td>
+<td>350–700 Hz</td>
+<td>cardboard, small-room</td>
+<td>close-miked toms, cheap rooms, snare shells</td>
+</tr>
+<tr>
+<td>🟩 <strong>HONK</strong></td>
+<td>700 Hz–1.5 kHz</td>
+<td>telephone, horn-like</td>
+<td>vocals through cheap mics, saturated guitars</td>
+</tr>
+<tr>
+<td>🟡 <strong>NASAL</strong></td>
+<td>1.5–2.5 kHz</td>
+<td>pinched, congested</td>
+<td>some voices, violins, crunchy synths</td>
+</tr>
+<tr>
+<td>🟠 <strong>HARSH</strong></td>
+<td>2.5–5 kHz</td>
+<td>piercing, ear-fatigue</td>
+<td>bright vocals, distorted guitars, snare crack, hi-hats</td>
+</tr>
+<tr>
+<td>🔶 <strong>SIBILANCE</strong></td>
+<td>5–9 kHz</td>
+<td>sharp S / T / SH</td>
+<td>vocals (especially compressed), cymbals</td>
+</tr>
+<tr>
+<td>🔴 <strong>FIZZ</strong></td>
+<td>9–14 kHz</td>
+<td>brittle, grainy, digital</td>
+<td>cheap converters, over-saturated synths, cymbals</td>
+</tr>
+<tr>
+<td>💜 <strong>HISS</strong></td>
+<td>14–20 kHz</td>
+<td>noisy, airless</td>
+<td>tape, preamps, noisy samples</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2>Tour of the interface</h2>
+<p><img src="img/overview_annotated.png" alt="Annotated interface" width="100%"></p>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Control</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>1</strong></td>
+<td><strong>EPSILON · SUBTRACTIVE</strong></td>
+<td>The brand mark. Drag the bottom-right corner of the window to resize (60 %–180 %); everything scales together.</td>
+</tr>
+<tr>
+<td><strong>2</strong></td>
+<td><strong>FIND HOT SPOTS</strong></td>
+<td>Reads the heat map and places up to 3 cuts on the hottest zones (−3 to −9 dB, width matched to how narrow the ring is). Press again to deepen. Never touches RUMBLE (use Low Cut for that).</td>
+</tr>
+<tr>
+<td><strong>3</strong></td>
+<td><strong>HEAT MAP: FULL / LIGHT / OFF</strong></td>
+<td><strong>Full</strong> = scrolling heat waterfall + hot-spot markers (most detail). <strong>Light</strong> = no waterfall, half the frame rate — for big sessions on older Macs. <strong>Off</strong> = no analysis at all, zero GUI cost. The audio is identical in every mode.</td>
+</tr>
+<tr>
+<td><strong>4</strong></td>
+<td><strong>RESET</strong></td>
+<td>Every band back to 0 dB at its default frequency, filters off, output 0 dB.</td>
+</tr>
+<tr>
+<td><strong>5</strong></td>
+<td><strong>OUTPUT</strong></td>
+<td>Trim −12 to +12 dB. After cutting a lot, nudge it up so you compare at equal loudness (louder always <em>sounds</em> better — don't let it fool you). Double-click = 0 dB.</td>
+</tr>
+<tr>
+<td><strong>6</strong></td>
+<td><strong>Heat map display</strong></td>
+<td>Time scrolls downward. <strong>Indigo</strong> = balanced; <strong>magenta → orange → gold → white</strong> = a frequency sticking out above its neighbours. Glowing dots on the floor line mark the live hot spots. Vertical lines that stay bright are resonances — perfect cut targets.</td>
+</tr>
+<tr>
+<td><strong>7</strong></td>
+<td><strong>Band node + live label</strong></td>
+<td>Numbered 1–6, painted in its zone colour, labelled with the sound-property name and the cut amount. The area carved out of the curve is tinted in the colour of whatever you are removing.</td>
+</tr>
+<tr>
+<td><strong>8</strong></td>
+<td><strong>Sound-property strip</strong></td>
+<td>The ten named zones. Each one <strong>glows when that region is hot</strong>. <strong>Click a glowing name</strong> to drop a cut exactly on its hottest frequency. Click again to go deeper.</td>
+</tr>
+<tr>
+<td><strong>9</strong></td>
+<td><strong>LOW CUT card</strong></td>
+<td>High-pass filter (see below).</td>
+</tr>
+<tr>
+<td><strong>10</strong></td>
+<td><strong>Band cards 1–6</strong></td>
+<td>One card per bell cut (see below). Click a card to select its band.</td>
+</tr>
+<tr>
+<td><strong>11</strong></td>
+<td><strong>HIGH CUT card</strong></td>
+<td>Low-pass filter (see below).</td>
+</tr>
+<tr>
+<td><strong>12</strong></td>
+<td><strong>Hint bar</strong></td>
+<td>The mouse moves, always on screen so nobody needs the manual twice.</td>
+</tr>
+</tbody>
+</table>
+<h3>Mouse moves on the graph</h3>
+<table>
+<thead>
+<tr>
+<th>Move</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Drag a node</strong></td>
+<td>Left/right = frequency, down = more cut (it stops at 0 dB — this EQ never boosts)</td>
+</tr>
+<tr>
+<td><strong>Shift + drag</strong></td>
+<td>Change the cut only, frequency locked</td>
+</tr>
+<tr>
+<td><strong>Mouse wheel on a node</strong> (or Alt / right-drag)</td>
+<td>Width (Q): narrower ↔ broader</td>
+</tr>
+<tr>
+<td><strong>Double-click a node</strong></td>
+<td>Reset that cut to 0 dB</td>
+</tr>
+<tr>
+<td><strong>Double-click empty space</strong></td>
+<td>Put the nearest free band right there, cutting to where you clicked</td>
+</tr>
+<tr>
+<td><strong>Hover anywhere</strong></td>
+<td>Shows the zone name, the exact frequency and what that zone sounds like</td>
+</tr>
+<tr>
+<td><strong>Click a zone name in the strip</strong></td>
+<td>Sculpt that zone automatically</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2>The band card</h2>
+<p><img src="img/band_card.png" alt="Band card explained" width="100%"></p>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Control</th>
+<th>Range</th>
+<th>Tip</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>1</strong></td>
+<td><strong>Sound-property name</strong></td>
+<td>follows FREQ</td>
+<td>If the name surprises you ("HONK? I thought it was harsh"), trust the name and listen again.</td>
+</tr>
+<tr>
+<td><strong>2</strong></td>
+<td><strong>Power</strong></td>
+<td>on / off</td>
+<td>Instant A/B for this band alone. Settings are kept while off.</td>
+</tr>
+<tr>
+<td><strong>3</strong></td>
+<td><strong>CUT</strong></td>
+<td>0 … −24 dB</td>
+<td>The coloured arc <em>fills as you cut</em>. Most fixes live between −2 and −6 dB. Double-click = 0.</td>
+</tr>
+<tr>
+<td><strong>4</strong></td>
+<td><strong>Cut readout</strong></td>
+<td>—</td>
+<td>The exact amount removed right now.</td>
+</tr>
+<tr>
+<td><strong>5</strong></td>
+<td><strong>FREQ</strong></td>
+<td>20 Hz – 20 kHz</td>
+<td>Name and colour of the whole band change as you sweep. Double-click = band default.</td>
+</tr>
+<tr>
+<td><strong>6</strong></td>
+<td><strong>WIDTH (Q)</strong></td>
+<td>0.3 – 12</td>
+<td>0.3–1 = broad tone shaping, 2–4 = musical cut, 6–12 = surgical notch for one ringing note.</td>
+</tr>
+</tbody>
+</table>
+<p>Default band positions sit on the classic trouble spots: <strong>90 Hz (BOOM) · 250 Hz (MUD) · 500 Hz (BOXY) · 1 kHz (HONK) · 3.5 kHz (HARSH) · 7 kHz (SIBILANCE).</strong></p>
+<h2>Low Cut &amp; High Cut</h2>
+<p><img src="img/filter_card.png" alt="Filter cards explained" width="100%"></p>
+<table>
+<thead>
+<tr>
+<th>Control</th>
+<th>LOW CUT</th>
+<th>HIGH CUT</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Power</strong></td>
+<td>Off by default</td>
+<td>Off by default</td>
+</tr>
+<tr>
+<td><strong>Frequency</strong></td>
+<td>20 – 500 Hz (default 30 Hz)</td>
+<td>2 – 20 kHz (default 18 kHz)</td>
+</tr>
+<tr>
+<td><strong>Slope</strong> (tap to cycle)</td>
+<td>12 / 24 / 48 dB per octave</td>
+<td>12 / 24 / 48 dB per octave</td>
+</tr>
+<tr>
+<td><strong>What it's for</strong></td>
+<td>RUMBLE and stray low end on anything that isn't bass, kick or 808</td>
+<td>HISS, FIZZ, and pushing an element "behind" the mix</td>
+</tr>
+</tbody>
+</table>
+<p>Both are clean Butterworth filters (no bump at the corner, exactly −3 dB at the frequency you set).</p>
+<hr />
+<h2>Creator tips — how I use it</h2>
+<blockquote>
+<p><strong>The 30-second clean-up.</strong> Play the loudest part of the track. Wait two seconds for the heat map to settle. Press <strong>FIND HOT SPOTS</strong>. Toggle the power buttons on and off — if the sound gets clearer <em>without</em> getting smaller, keep it. If it gets thin, back each cut off by 2 dB.</p>
+</blockquote>
+<ol>
+<li><strong>Cut narrow, boost never.</strong> A narrow (WIDTH 6+) cut of −4 dB on a ringing note does more than a broad −10 dB. If the heat map shows a thin white-hot line, that's a Q 6–10 job.</li>
+<li><strong>Mud is a team problem.</strong> On a dense beat, don't carve 250 Hz out of everything. Pick the one or two parts that <em>don't</em> need body there (pads, guitars, backing vocals) and cut MUD on those. The lead keeps its warmth.</li>
+<li><strong>Low Cut everything that isn't the low end.</strong> Vocals at 80–120 Hz, hats at 300–500 Hz, pads at 150 Hz. Use 12 dB/oct on vocals so it stays natural, 48 dB/oct when you need a wall.</li>
+<li><strong>Rap and Latin urban vocals:</strong> a gentle BOXY cut (−2 to −3 dB at ~400–500 Hz, WIDTH 2) + a narrow HARSH cut on whatever rings around 2.5–4 kHz usually beats any amount of top-end boosting. The vocal sounds <em>brighter</em> because the honk and harshness are gone.</li>
+<li><strong>808s and kicks fighting?</strong> On the 808, look at the BOOM zone while the kick hits. Cut a −3 dB, WIDTH 4 notch where the kick's punch lives (usually 60–100 Hz) on the 808 only.</li>
+<li><strong>Sibilance before the de-esser.</strong> A narrow −3 dB cut on the single hottest S frequency (look for the bright SIBILANCE line) lets your de-esser work half as hard.</li>
+<li><strong>Sweep to find, then cut.</strong> Not sure where the problem is? Set a band to −12 dB at WIDTH 8 and sweep FREQ slowly. When the problem <em>disappears</em>, you found it. Then back the cut off to −3 / −5 dB.</li>
+<li><strong>Match the loudness.</strong> After cutting, bring OUTPUT up by roughly half of your biggest cut before you judge. Equal level = honest decision.</li>
+<li><strong>Use the names as a vocabulary.</strong> Artist says <em>"it sounds cheap"</em>? Look for HONK and FIZZ. <em>"It's muddy"</em>? MUD and BOOM. <em>"It hurts"</em>? HARSH and SIBILANCE. The strip turns vague feedback into a frequency.</li>
+</ol>
+<h2>Tricks</h2>
+<ul>
+<li><strong>Instant "radio" vocal:</strong> LOW CUT 500 Hz @ 48 dB + HIGH CUT 3.5 kHz @ 48 dB. Automate the power buttons for a breakdown.</li>
+<li><strong>Make room for a vocal without touching the vocal:</strong> put Subtractive on the beat bus and cut 2–3 dB in the vocal's hottest zone (look at the vocal's heat map first, then copy that frequency onto the beat).</li>
+<li><strong>Telephone the hook in the last bar:</strong> automate Band 4 (HONK) to −24 dB at WIDTH 0.5 and turn Low Cut on — a classic transition.</li>
+<li><strong>Clean reverb returns:</strong> LOW CUT 250 Hz + HIGH CUT 8 kHz on the reverb bus, then a MUD cut. Reverb stops washing out the mix.</li>
+<li><strong>Heat map as a meter on the master:</strong> put Subtractive at the end of the master with all cuts at 0 dB and HEAT MAP: FULL. It changes nothing in the sound and shows you every ringing frequency in the whole mix.</li>
+<li><strong>Big sessions on an Intel Mac:</strong> HEAT MAP: LIGHT on every instance except the one you're working on.</li>
+</ul>
+<hr />
+<h2>Web Lab — test it in your browser</h2>
+<p><img src="img/lab_desktop_after.png" alt="Web Lab" width="72%"> <img src="img/lab_phone_after.png" alt="Web Lab on iPhone" width="24%"></p>
+<p><strong><a href="https://epsilonmuz.github.io/Epsilon-Subtractive-/">Open the Web Lab →</a></strong> — same filter maths and heat-map logic as the plugin, running in your browser (works on iPhone too).</p>
+<ul>
+<li><strong>▶ PLAY</strong> a built-in demo: <em>Muddy beat</em> (boxy 480 Hz + ringing 3.15 kHz on purpose), <em>Harsh vocal-ish</em>, or <em>Pink noise</em>.</li>
+<li><strong>Load your song…</strong> to test on your own track (nothing is uploaded — it stays on your device).</li>
+<li><strong>Mic</strong> to analyse a live source (use headphones).</li>
+<li><strong>BYPASS</strong> for instant before/after.</li>
+<li>On a phone: drag nodes with one finger, <strong>pinch</strong> a selected node for width, double-tap to reset or add.</li>
+</ul>
+<hr />
+<h2>Install (no build needed)</h2>
+<ol>
+<li>Download the installer for your system from <strong><a href="https://github.com/Epsilonmuz/Epsilon-Subtractive-/releases/tag/latest">Releases → latest</a></strong>.</li>
+<li><strong>Mac:</strong> open <code>Epsilon-Subtractive-macOS.pkg</code>. It puts the VST3 in <code>/Library/Audio/Plug-Ins/VST3</code>, the AU in <code>/Library/Audio/Plug-Ins/Components</code> and the app in <code>/Applications</code>. If macOS blocks it, right-click → <strong>Open</strong>, or run the <code>xattr</code> line in <code>INSTALL.txt</code>.</li>
+<li><strong>Windows:</strong> run <code>Install-Epsilon-Subtractive.bat</code> as administrator (copies to <code>C:\Program Files\Common Files\VST3</code>).</li>
+<li>Rescan plugins in your DAW. In <strong>FL Studio</strong>: <em>Options → Manage plugins → Find more plugins</em>, then star <em>Epsilon Subtractive</em> under Effects.</li>
+</ol>
+<h2>Build it yourself (Projucer)</h2>
+<ol>
+<li>Open <strong><code>EpsilonSubtractive.jucer</code></strong> — JUCE 9.0.5 is bundled in <code>JUCE/</code>, all code is already in.</li>
+<li>Pick the Xcode (macOS) or Visual Studio 2022 exporter → <strong>Save and open in IDE</strong> → Build. Debug is optimised (-O3) so it runs smoothly while you test.</li>
+</ol>
+<p>Or with CMake: <code>cmake -B build -DCMAKE_BUILD_TYPE=Release &amp;&amp; cmake --build build</code>.</p>
+<h2>Tests</h2>
+<p>Every push runs on GitHub Actions (macOS + Linux):</p>
+<table>
+<thead>
+<tr>
+<th>Test</th>
+<th>What it proves</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>engine_test</code></td>
+<td>Cuts measure exactly what the display says (−9 dB → −9.00 dB) at 44.1 / 48 / 96 kHz · filters hit −3 dB at the corner · it <strong>never boosts</strong> (200 random settings) · automation storm stays stable · CPU ≈ 0.6 % of one core with every band and both 48 dB filters on</td>
+</tr>
+<tr>
+<td><code>ui_snapshot</code></td>
+<td>Builds the real editor, plays a test mix with a ringing 3.15 kHz and a boxy 480 Hz, presses FIND HOT SPOTS and checks it cut <strong>HARSH</strong> and <strong>BOXY</strong>, renders the screenshots above, times a full repaint, and checks session save / reload</td>
+</tr>
+<tr>
+<td><code>pluginval</code></td>
+<td>Strictness 5 on the VST3 and AU</td>
+</tr>
+<tr>
+<td>Web Lab</td>
+<td>Headless Chrome on desktop and iPhone sizes, plays the demo, presses FIND HOT SPOTS, fails on any JS error</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<div align="center"><sub>EPSILON · Infinitely curious. — made by Edison</sub></div></main></body></html>
