@@ -1,7 +1,7 @@
 # Builds docs/manual.html (styled, printable to PDF) from README.md
 import markdown, re, pathlib
 root = pathlib.Path(__file__).resolve().parent.parent
-md = (root / "README.md").read_text()
+md = (root / "README.md").read_text(encoding="utf-8")
 md = md.replace("docs/img/", "img/")
 body = markdown.markdown(md, extensions=["tables", "md_in_html"])
 html = f"""<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -23,7 +23,7 @@ code{{background:#252935;padding:2px 6px;border-radius:5px;font-size:.9em}}
 hr{{border:none;border-top:1px solid var(--hair);margin:30px 0}}
 @media print{{body{{background:#fff;color:#111}} table{{background:#fafafa}} th{{background:#eee;color:#5a4a20}} h2{{color:#7a6230}} img{{border-color:#ccc}} a{{color:#7a6230}} h2{{page-break-after:avoid}} img,table{{page-break-inside:avoid}}}}
 </style></head><body><main>{body}</main></body></html>"""
-(root / "docs" / "manual.html").write_text(html)
+(root / "docs" / "manual.html").write_text(html, encoding="utf-8")
 print("wrote docs/manual.html")
 
 # Stand-alone copy for the download packages: pictures embedded, opens offline with a double-click
@@ -34,5 +34,5 @@ if out:
         f = root / "docs" / m.group(1)
         return 'src="data:image/png;base64,' + base64.b64encode(f.read_bytes()).decode() + '"'
     solo = re.sub(r'src="(img/[^"]+\.png)"', embed, html)
-    pathlib.Path(out).write_text(solo)
+    pathlib.Path(out).write_text(solo, encoding="utf-8")
     print("wrote", out)
