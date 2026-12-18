@@ -21,3 +21,17 @@ jobs:
           cmake -B build -DCMAKE_BUILD_TYPE=Release
           cmake --build build --target ui_snapshot -j3
           mkdir -p shots && ./build/ui_snapshot_artefacts/Release/ui_snapshot shots
+
+  # The project you open by clicking EpsilonSubtractive.jucer must build too
+  projucer-xcode:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Every Xcode configuration is optimised (no -O0, or it lags on an Intel Mac)
+        run: |
+          if grep -q "GCC_OPTIMIZATION_LEVEL = 0" Builds/MacOSX/EpsilonSubtractive.xcodeproj/project.pbxproj; then
+            echo "SLOW UNOPTIMISED BUILD: an Xcode config is -O0"; exit 1; fi
+      - name: Build the Projucer Xcode project (Debug, like Xcode's Run button)
+        run: |
+          xcodebuild -project Builds/MacOSX/EpsilonSubtractive.xcodeproj -scheme "EpsilonSubtractive - All" \
+            -configuration Debug -quiet CODE_SIGNING_ALLOWED=NO build

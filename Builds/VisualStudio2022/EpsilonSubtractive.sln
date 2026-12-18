@@ -1,0 +1,46 @@
+﻿
+Microsoft Visual Studio Solution File, Format Version 11.00
+# Visual Studio Version 17
+
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "EpsilonSubtractive - Standalone Plugin", "EpsilonSubtractive_StandalonePlugin.vcxproj", "{EA57B29E-75D5-A581-359B-BBC05C25E2F8}"
+	ProjectSection(ProjectDependencies) = postProject
+		{1DF3D3A6-A4CB-7FCC-31E6-F452C0D03A87} = {1DF3D3A6-A4CB-7FCC-31E6-F452C0D03A87}
+	EndProjectSection
+EndProject
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "EpsilonSubtractive - VST3", "EpsilonSubtractive_VST3.vcxproj", "{CDFABA17-B8DB-024E-6F27-B0CAC00A1864}"
+	ProjectSection(ProjectDependencies) = postProject
+		{1DF3D3A6-A4CB-7FCC-31E6-F452C0D03A87} = {1DF3D3A6-A4CB-7FCC-31E6-F452C0D03A87}
+		{2A9CCC81-96F5-1102-B96A-8364453FB39A} = {2A9CCC81-96F5-1102-B96A-8364453FB39A}
+	EndProjectSection
+EndProject
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "EpsilonSubtractive - Shared Code", "EpsilonSubtractive_SharedCode.vcxproj", "{1DF3D3A6-A4CB-7FCC-31E6-F452C0D03A87}"
+EndProject
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "EpsilonSubtractive - VST3 Manifest Helper", "EpsilonSubtractive_VST3ManifestHelper.vcxproj", "{2A9CCC81-96F5-1102-B96A-8364453FB39A}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|x64 = Debug|x64
+		Release|x64 = Release|x64
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{CDFABA17-B8DB-024E-6F27-B0CAC00A1864}.Debug|x64.ActiveCfg = Debug|x64
+		{CDFABA17-B8DB-024E-6F27-B0CAC00A1864}.Debug|x64.Build.0 = Debug|x64
+		{CDFABA17-B8DB-024E-6F27-B0CAC00A1864}.Release|x64.ActiveCfg = Release|x64
+		{CDFABA17-B8DB-024E-6F27-B0CAC00A1864}.Release|x64.Build.0 = Release|x64
+		{EA57B29E-75D5-A581-359B-BBC05C25E2F8}.Debug|x64.ActiveCfg = Debug|x64
+		{EA57B29E-75D5-A581-359B-BBC05C25E2F8}.Debug|x64.Build.0 = Debug|x64
+		{EA57B29E-75D5-A581-359B-BBC05C25E2F8}.Release|x64.ActiveCfg = Release|x64
+		{EA57B29E-75D5-A581-359B-BBC05C25E2F8}.Release|x64.Build.0 = Release|x64
+		{1DF3D3A6-A4CB-7FCC-31E6-F452C0D03A87}.Debug|x64.ActiveCfg = Debug|x64
+		{1DF3D3A6-A4CB-7FCC-31E6-F452C0D03A87}.Debug|x64.Build.0 = Debug|x64
+		{1DF3D3A6-A4CB-7FCC-31E6-F452C0D03A87}.Release|x64.ActiveCfg = Release|x64
+		{1DF3D3A6-A4CB-7FCC-31E6-F452C0D03A87}.Release|x64.Build.0 = Release|x64
+		{2A9CCC81-96F5-1102-B96A-8364453FB39A}.Debug|x64.ActiveCfg = Debug|Win32
+		{2A9CCC81-96F5-1102-B96A-8364453FB39A}.Debug|x64.Build.0 = Debug|Win32
+		{2A9CCC81-96F5-1102-B96A-8364453FB39A}.Release|x64.ActiveCfg = Release|Win32
+		{2A9CCC81-96F5-1102-B96A-8364453FB39A}.Release|x64.Build.0 = Release|Win32
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+EndGlobal

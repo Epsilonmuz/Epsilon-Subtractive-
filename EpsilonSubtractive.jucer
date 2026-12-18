@@ -1,21 +1,24 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
-<JUCERPROJECT id="EpSbtrct" name="EpsilonSubtractive" projectType="audioplug" useAppConfig="0"
-              addUsingNamespaceToJuceHeader="0" jucerFormatVersion="1" companyName="Epsilon Sounds"
-              companyWebsite="https://github.com/Epsilonmuz" bundleIdentifier="com.epsilonsounds.subtractive"
-              pluginFormats="buildAU,buildStandalone,buildVST3" pluginName="Epsilon Subtractive"
-              pluginDesc="Subtractive EQ with heat map and sound-property names"
+<JUCERPROJECT id="EpSbtrct" name="EpsilonSubtractive" projectType="audioplug"
+              useAppConfig="0" addUsingNamespaceToJuceHeader="0" jucerFormatVersion="1"
+              companyName="Epsilon Sounds" companyWebsite="https://github.com/Epsilonmuz"
+              bundleIdentifier="com.epsilonsounds.subtractive" pluginFormats="buildAU,buildStandalone,buildVST3"
+              pluginName="Epsilon Subtractive" pluginDesc="Subtractive EQ with heat map and sound-property names"
               pluginManufacturer="Epsilon Sounds" pluginManufacturerCode="Epsl"
               pluginCode="EpSb" pluginChannelConfigs="" pluginCharacteristicsValue=""
-              pluginVST3Category="EQ,Fx" pluginAUMainType="'aufx'" version="1.0.0"
-              displaySplashScreen="0" cppLanguageStandard="17"
-              defines="JUCE_VST3_CAN_REPLACE_VST2=0&#10;JUCE_WEB_BROWSER=0&#10;JUCE_USE_CURL=0">
+              pluginVST3Category="EQ|Fx" pluginAUMainType="'aufx'" version="1.0.0"
+              displaySplashScreen="0" cppLanguageStandard="17" defines="JUCE_VST3_CAN_REPLACE_VST2=0&#10;JUCE_WEB_BROWSER=0&#10;JUCE_USE_CURL=0">
   <MAINGROUP id="EpMain" name="EpsilonSubtractive">
     <GROUP id="EpSrc" name="Source">
-      <FILE id="EpZone" name="SubtractiveZones.h" compile="0" resource="0" file="Source/SubtractiveZones.h"/>
-      <FILE id="EpEngn" name="SubtractiveEngine.h" compile="0" resource="0" file="Source/SubtractiveEngine.h"/>
-      <FILE id="EpProH" name="PluginProcessor.h" compile="0" resource="0" file="Source/PluginProcessor.h"/>
-      <FILE id="EpProC" name="PluginProcessor.cpp" compile="1" resource="0" file="Source/PluginProcessor.cpp"/>
+      <FILE id="EpZone" name="SubtractiveZones.h" compile="0" resource="0"
+            file="Source/SubtractiveZones.h"/>
+      <FILE id="EpEngn" name="SubtractiveEngine.h" compile="0" resource="0"
+            file="Source/SubtractiveEngine.h"/>
+      <FILE id="EpProH" name="PluginProcessor.h" compile="0" resource="0"
+            file="Source/PluginProcessor.h"/>
+      <FILE id="EpProC" name="PluginProcessor.cpp" compile="1" resource="0"
+            file="Source/PluginProcessor.cpp"/>
       <FILE id="EpEdH" name="PluginEditor.h" compile="0" resource="0" file="Source/PluginEditor.h"/>
       <FILE id="EpEdC" name="PluginEditor.cpp" compile="1" resource="0" file="Source/PluginEditor.cpp"/>
     </GROUP>
@@ -24,9 +27,11 @@
     <MODULE id="juce_audio_basics" showAllCode="1" useLocalCopy="0" useGlobalPath="0"/>
     <MODULE id="juce_audio_devices" showAllCode="1" useLocalCopy="0" useGlobalPath="0"/>
     <MODULE id="juce_audio_formats" showAllCode="1" useLocalCopy="0" useGlobalPath="0"/>
-    <MODULE id="juce_audio_plugin_client" showAllCode="1" useLocalCopy="0" useGlobalPath="0"/>
+    <MODULE id="juce_audio_plugin_client" showAllCode="1" useLocalCopy="0"
+            useGlobalPath="0"/>
     <MODULE id="juce_audio_processors" showAllCode="1" useLocalCopy="0" useGlobalPath="0"/>
-    <MODULE id="juce_audio_processors_headless" showAllCode="1" useLocalCopy="0" useGlobalPath="0"/>
+    <MODULE id="juce_audio_processors_headless" showAllCode="1" useLocalCopy="0"
+            useGlobalPath="0"/>
     <MODULE id="juce_audio_utils" showAllCode="1" useLocalCopy="0" useGlobalPath="0"/>
     <MODULE id="juce_core" showAllCode="1" useLocalCopy="0" useGlobalPath="0"/>
     <MODULE id="juce_data_structures" showAllCode="1" useLocalCopy="0" useGlobalPath="0"/>
@@ -36,7 +41,8 @@
     <MODULE id="juce_gui_basics" showAllCode="1" useLocalCopy="0" useGlobalPath="0"/>
     <MODULE id="juce_gui_extra" showAllCode="1" useLocalCopy="0" useGlobalPath="0"/>
   </MODULES>
-  <JUCEOPTIONS JUCE_STRICT_REFCOUNTEDPOINTER="1" JUCE_VST3_CAN_REPLACE_VST2="0" JUCE_WEB_BROWSER="0" JUCE_USE_CURL="0"/>
+  <JUCEOPTIONS JUCE_STRICT_REFCOUNTEDPOINTER="1" JUCE_VST3_CAN_REPLACE_VST2="0"
+               JUCE_WEB_BROWSER="0" JUCE_USE_CURL="0"/>
   <EXPORTFORMATS>
     <XCODE_MAC targetFolder="Builds/MacOSX" xcodeValidArchs="arm64,x86_64">
       <CONFIGURATIONS>
