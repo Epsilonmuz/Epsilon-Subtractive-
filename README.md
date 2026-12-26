@@ -195,7 +195,7 @@ Both are clean Butterworth filters (no bump at the corner, exactly −3 dB at th
 ## Install (no build needed)
 
 1. Download the installer for your system from **[Releases → latest](https://github.com/Epsilonmuz/Epsilon-Subtractive-/releases/tag/latest)**.
-2. **Mac:** open `Epsilon-Subtractive-macOS.pkg`. The **manual** (`Epsilon-Subtractive-Manual.html`) is included in every download. It puts the VST3 in `/Library/Audio/Plug-Ins/VST3`, the AU in `/Library/Audio/Plug-Ins/Components` and the app in `/Applications`. If macOS blocks it, right-click → **Open**, or run the `xattr` line in `INSTALL.txt`.
+2. **Mac:** open `Epsilon-Subtractive-macOS.pkg`. It puts the VST3 in `/Library/Audio/Plug-Ins/VST3`, the AU in `/Library/Audio/Plug-Ins/Components` and the app in `/Applications`. If macOS blocks it, right-click → **Open**, or run the `xattr` line in `INSTALL.txt`. Needs macOS 12 or newer. The **manual** (`Epsilon-Subtractive-Manual.html`) is on the same download page.
 3. **Windows:** run `Install-Epsilon-Subtractive.bat` as administrator (copies to `C:\Program Files\Common Files\VST3`).
 4. Rescan plugins in your DAW. In **FL Studio**: *Options → Manage plugins → Find more plugins*, then star *Epsilon Subtractive* under Effects.
 

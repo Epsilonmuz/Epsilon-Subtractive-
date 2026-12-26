@@ -1,9 +1,11 @@
 cmake_minimum_required(VERSION 3.22)
-project(EpsilonSubtractive VERSION 1.0.0)
+# Must come BEFORE project(): afterwards the cache entry already exists (empty) and this is ignored,
+# so the plugin silently requires the build machine's own macOS version.
+set(CMAKE_OSX_DEPLOYMENT_TARGET "12.0" CACHE STRING "Minimum macOS")
+project(EpsilonSubtractive VERSION 1.0.1)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
-set(CMAKE_OSX_DEPLOYMENT_TARGET "12.0" CACHE STRING "Minimum macOS")
 if(NOT CMAKE_BUILD_TYPE)
   set(CMAKE_BUILD_TYPE Release)
 endif()

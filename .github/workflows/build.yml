@@ -58,17 +58,21 @@ jobs:
           sleep 3
           auval -a | grep -i Epsl || true
           auval -v aufx EpSb Epsl
-      - name: Installer (.pkg puts everything in the right folders)
+      - name: Plugin must open on macOS 12 and newer (not only on the build machine's macOS)
         run: |
           A=build/EpsilonSubtractive_artefacts/Release
-          mkdir -p root/Library/Audio/Plug-Ins/VST3 root/Library/Audio/Plug-Ins/Components root/Applications
-          cp -R "$A/VST3/Epsilon Subtractive.vst3" root/Library/Audio/Plug-Ins/VST3/
-          cp -R "$A/AU/Epsilon Subtractive.component" root/Library/Audio/Plug-Ins/Components/
-          cp -R "$A/Standalone/Epsilon Subtractive.app" root/Applications/
-          pip3 install --break-system-packages markdown >/dev/null 2>&1 || pip3 install markdown
-          python3 tools/make_manual.py "root/Applications/Epsilon Subtractive Manual.html"
-          xattr -cr root
-          pkgbuild --root root --identifier com.epsilonsounds.subtractive --version 1.0.0 --install-location / Epsilon-Subtractive-macOS.pkg
+          for b in "$A/VST3/Epsilon Subtractive.vst3" "$A/AU/Epsilon Subtractive.component" "$A/Standalone/Epsilon Subtractive.app"; do
+            for arch in x86_64 arm64; do
+              v=$(otool -arch $arch -l "$b/Contents/MacOS/Epsilon Subtractive" | awk '/LC_BUILD_VERSION/{f=1} f&&/minos/{print $2; exit}')
+              echo "$b [$arch] needs macOS $v"
+              [ "$v" = "12.0" ] || { echo "::error::$b [$arch] needs macOS $v, expected 12.0"; exit 1; }
+            done
+          done
+      - name: Installer (same script as the other EPSILON plugins; installs it here and checks every file landed)
+        run: |
+          bash .github/scripts/make-mac-installer.sh "Epsilon Subtractive" build/EpsilonSubtractive_artefacts/Release
+          mv installer/Epsilon-Subtractive-macOS-Installer.pkg Epsilon-Subtractive-macOS.pkg
+          A=build/EpsilonSubtractive_artefacts/Release
           cat > INSTALL.txt <<'TXT'
           EPSILON Subtractive — macOS install
           1. Double-click Epsilon-Subtractive-macOS.pkg (if blocked: right-click > Open).

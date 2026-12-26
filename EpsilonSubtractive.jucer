@@ -7,7 +7,7 @@
               pluginName="Epsilon Subtractive" pluginDesc="Subtractive EQ with heat map and sound-property names"
               pluginManufacturer="Epsilon Sounds" pluginManufacturerCode="Epsl"
               pluginCode="EpSb" pluginChannelConfigs="" pluginCharacteristicsValue=""
-              pluginVST3Category="EQ|Fx" pluginAUMainType="'aufx'" version="1.0.0"
+              pluginVST3Category="EQ|Fx" pluginAUMainType="'aufx'" version="1.0.1"
               displaySplashScreen="0" cppLanguageStandard="17" defines="JUCE_VST3_CAN_REPLACE_VST2=0&#10;JUCE_WEB_BROWSER=0&#10;JUCE_USE_CURL=0">
   <MAINGROUP id="EpMain" name="EpsilonSubtractive">
     <GROUP id="EpSrc" name="Source">
