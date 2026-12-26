@@ -1,0 +1,35 @@
+name: Diagnose load on Intel Mac
+on:
+  push:
+    branches: [diagnose-fl-load]
+permissions: { contents: read }
+jobs:
+  load:
+    runs-on: macos-15-intel
+    timeout-minutes: 25
+    steps:
+      - run: |
+          sw_vers
+          curl -sSLf -o sub.pkg https://github.com/Epsilonmuz/Epsilon-Subtractive-/releases/download/latest/Epsilon-Subtractive-macOS.pkg
+          curl -sSLf -o halo.pkg https://github.com/Epsilonmuz/Epsilon-Halo/releases/latest/download/Epsilon-Halo-macOS-Installer.pkg
+          curl -sSLf -o pv.zip https://github.com/Tracktion/pluginval/releases/latest/download/pluginval_macOS.zip && unzip -q pv.zip
+          # mark as downloaded, like a browser does
+          for p in sub halo; do xattr -w com.apple.quarantine "0083;00000000;Safari;" $p.pkg; sudo installer -pkg $p.pkg -target /; done
+          cat > load.c <<'C'
+          #include <dlfcn.h>
+          #include <stdio.h>
+          int main(int c,char**v){void*h=dlopen(v[1],RTLD_NOW|RTLD_LOCAL);printf("dlopen: %s\n",h?"OK":dlerror());if(h)printf("factory: %p\n",dlsym(h,"GetPluginFactory"));return !h;}
+          C
+          clang load.c -o load
+          for n in Subtractive Halo; do
+            V="/Library/Audio/Plug-Ins/VST3/Epsilon $n.vst3"
+            echo "=== $n"; ls -ld "$V"; echo "xattr:"; xattr -lr "$V" || true
+            codesign --verify --deep --strict --verbose=2 "$V" 2>&1 || true
+            codesign -dv "$V" 2>&1 || true
+            spctl -a -vv -t install "$V" 2>&1 || true
+            ./load "$V/Contents/MacOS/Epsilon $n" || true
+            echo "--- pluginval WITH window, $n"
+            perl -e 'alarm 400; exec @ARGV' ./pluginval.app/Contents/MacOS/pluginval --strictness-level 8 --validate-in-process "$V" > "$n.txt" 2>&1; echo "RESULT $n exit $?"
+            tail -40 "$n.txt"
+          done
+          echo "=== crash reports"; for f in ~/Library/Logs/DiagnosticReports/*; do echo "$f"; head -c 9000 "$f"; done 2>/dev/null || true
